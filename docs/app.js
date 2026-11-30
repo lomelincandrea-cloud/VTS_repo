@@ -54,7 +54,16 @@ function selSys(k){curSys=k;
   const s=SYS[k],nx=NEXT[k],c=$("#sysCard");
   c.classList.remove("h-in");void c.offsetWidth;c.classList.add("h-in");
   c.innerHTML=`<h3>${esc(s.n)}</h3><p class="h-short">${esc(s.s)}</p><div class="grid2"><p>${esc(s.what)}</p><p><strong>Looking after it:</strong> ${esc(s.upkeep)}</p></div>
-    <p class="h-next">Next, the water enters ${nx?"the "+esc(SYS[nx].n.toLowerCase()):"Monterey Bay"}.</p><div class="row"><a class="btn" href="#learn/manual/${k}">Read the manual: ${esc(s.n)}</a></div>`;}
+    <p class="h-next">Next, the water enters ${nx?"the "+esc(SYS[nx].n.toLowerCase()):"Monterey Bay"}.</p><div class="row"><a class="btn" href="#learn/manual/${k}">Read the manual: ${esc(s.n)} →</a></div>${sysLinks(k)}`;
+  const m=$("#sysMap");if(m)m.onclick=e=>{e.preventDefault();mapF=k;mapChips();homeMap();const b=$("#homemap");if(b)b.scrollIntoView({block:"center"})};}
+/* R10.5: one row of text links, only to pages that exist for this system (no link to an empty page) */
+function sysLinks(k){const L=window.VTS_LEARN||{},tp=(L.topics||[]).find(t=>t.sys===k&&!/Tasks$/.test(t.title||"")),parts=((L.parts||{})[k]||[]).length,
+  plants=(L.plants||[]).filter(p=>p.status==="Native"&&(p.sys||[]).includes(k)).length,tasks=(L.tasks||[]).some(t=>t.sys===k),
+  onMap=(((window.VTS_GEO||{}).points||{}).features||[]).some(f=>f.properties.system===k);
+  const a=[tp&&`<a href="#learn/topic/${tp.id}">How it works <span aria-hidden="true">→</span></a>`,parts&&`<a href="#learn/manual/${k}/parts">Its parts <span aria-hidden="true">→</span></a>`,
+    tasks&&`<a href="#learn/manual/${k}/year">Its tasks through the year <span aria-hidden="true">→</span></a>`,plants&&`<a href="#learn/plants" data-plants="${k}">Plants for it <span aria-hidden="true">→</span></a>`,
+    onMap&&`<a href="#homemap" id="sysMap">See it on the map <span aria-hidden="true">↓</span></a>`].filter(Boolean);
+  return a.length?`<nav class="h-links" aria-label="More about the ${esc(SYS[k].n.toLowerCase())}">${a.join("")}</nav>`:"";}
 function stations(){const box=$("#sysPick");box.innerHTML="";ORDER.forEach(k=>{const b=el("button",{type:"button","data-k":k,"aria-pressed":k===curSys},esc(SYS[k].n));b.onclick=()=>selSys(k);box.append(b)});
   /* the stations on the ribbon are a still illustration (R8.8): no clicks; the hero link scrolls to the doors */
   const go=$("#hGo");if(go)go.onclick=e=>{e.preventDefault();const d=$("#hdoors");d.scrollIntoView({block:"start"});d.focus({preventScroll:true})};

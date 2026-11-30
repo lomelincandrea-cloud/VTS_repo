@@ -866,3 +866,6 @@ dialog.t-side::backdrop{background:rgba(18,38,26,.35)}
 
 /* R10.1 F04 visit columns in words */
 .f04-vc{text-align:center;font-size:.78rem;white-space:nowrap;color:var(--water)}th.f04-vc{color:inherit}.f04-cols{margin:.2rem 0 .5rem}
+
+/* R10.5 Home system card: text links to what exists for the system */
+.h-links{display:flex;flex-wrap:wrap;gap:0 1.2rem;margin-top:-.2rem}.h-links a{display:inline-flex;align-items:center;gap:.3rem;min-height:44px;text-decoration:underline;text-underline-offset:3px;font-weight:600;color:var(--water)}

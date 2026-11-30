@@ -36,7 +36,9 @@
     else if (which === "plants") plants();
     else if (which === "downloads" || which === "materials") downloads();
     else if (which === "fieldguide") fieldGuide(a);
-    else manual(a);
+    else { manual(a);   /* #learn/manual/<sys>/parts or /year: open the system page at its drawing or at the wheel */
+      const at = {parts: ".l-sysfig", year: ".w-box"}[parts[2]];
+      if (at) setTimeout(() => { const el = document.querySelector(at); if (el) el.scrollIntoView({block: "start"}); }, 80); }
   };
 
   /* ---------- Learn landing: four doors, the maintenance cycle, Field Guide ---------- */
