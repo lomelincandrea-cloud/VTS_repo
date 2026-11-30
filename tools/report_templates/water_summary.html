@@ -28,8 +28,8 @@ The outlet jar was less murky/brown than the inlet jar at the spring visit: {{ r
 
 <h2>3. Indicators</h2>
 <table class="t">
-<tr><th style="width:21%">Indicator</th><th style="width:16%">Target</th><th style="width:25%">Result this year</th><th style="width:10%">Date</th><th style="width:12%">Method</th><th>Trend over years</th></tr>
-{% for i in r.indicators %}<tr><td><b>{{ i.id }}</b> {{ i.indicator }}</td><td>{{ i.target }}</td><td>{{ i.result }}</td><td>{{ i.date }}</td><td>{{ i.method }}</td><td class="small">{{ i.trend }}</td></tr>{% endfor %}
+<tr><th style="width:21%">Goal and what to check</th><th style="width:16%">Target</th><th style="width:25%">Result this year</th><th style="width:10%">Date</th><th style="width:12%">Method</th><th>Trend over years</th></tr>
+{% for i in r.indicators %}<tr><td><b>{{ i.id }} {{ i.goal }}</b><br><span class="small">{{ i.indicator }}</span></td><td>{{ i.target }}</td><td>{{ i.result }}</td><td>{{ i.date }}</td><td>{{ i.method }}</td><td class="small">{{ i.trend }}</td></tr>{% endfor %}
 </table>
 
 <h3>Performance check: laboratory</h3>

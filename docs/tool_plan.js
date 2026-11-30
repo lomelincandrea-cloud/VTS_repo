@@ -11,6 +11,9 @@ window.ToolPlan = (function () {
   const VT = t => t === "After storm" ? "Post-storm" : t;   /* stored value "After storm" (older records) is shown as the manual's post-storm visit */
   const ON_SITE = ["Routine", "After storm", "Spring", "Pre-storm"];
   /* nitrate methods as the Water Board reads them: a strip is a field check; only the laboratory measures */
+  /* what each stored measurement is, in the words of the 1.4 table */
+  const PAR = {water_at_inlet_no_shortcuts: "Water at the inlet, moving through the whole system", sediment_depth: "Sediment depth", jar_outlet_clearer: "Outlet jar less murky/brown than the inlet jar",
+    nitrate: "Nitrate", turbidity: "Turbidity", vegetation_cover: "Plant cover", invasive_species_count: "Invasive species"};
   const METH = {"test strip": "Field check (test strip)", "portable photometer": "Field check (photometer)", "laboratory": "Laboratory (sample by a qualified professional, elap-certified laboratory)", "visual": "Visual check"};
   const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   const BURROW_ITEMS = ["SB-CL-13", "SB-CL-18", "VD-CL-14", "TW-CL-12", "WB-CL-02", "WB-CL-07", "WB-CL-14"];
@@ -614,7 +617,7 @@ window.ToolPlan = (function () {
           <tr><th>Tasks performed</th><td>${(v.tasks_done || []).map(t => t[0] === "+" ? esc(t.slice(1)) : taskLink(t)).join("<br>") || NR}</td></tr>
           ${v.mowing ? `<tr><th>Mowing</th><td>${esc((v.mowing.areas || []).join("; ") || "areas not recorded")}; at target height: ${v.mowing.at_target_height === null || v.mowing.at_target_height === undefined ? "not recorded" : v.mowing.at_target_height ? "yes" : "no"}</td></tr>` : ""}
           <tr><th>Photos</th><td>${v.all_photo_points_taken ? `Overview photos taken (${(v.photos || []).length})` : v.all_photo_points_taken === false ? "Overview photos not taken" : NR}</td></tr></table>
-          ${ms.length ? `<div class="scroll"><table><thead><tr><th>Indicator</th><th>Point</th><th>Value as entered</th><th>Method</th><th></th></tr></thead><tbody>${ms.map(m => `<tr><td>${esc(m.indicator)} ${esc(m.parameter)}</td><td>${esc(m.point || "")}</td><td>${esc(m.value_as_entered)} ${esc(m.unit_as_entered || "")}</td><td>${esc(METH[m.method] || m.method)}${m.instrument_or_kit ? "<br><span class='l-src'>" + esc(m.instrument_or_kit.name || m.instrument_or_kit.laboratory || "") + "</span>" : ""}</td><td><button class="btn ghost sm no-print" type="button" data-mfix="${m.id}">Correct</button></td></tr>`).join("")}</tbody></table></div>` : `<p class="l-src">No measurements at this visit.</p>`}
+          ${ms.length ? `<div class="scroll"><table><thead><tr><th>Measurement</th><th>Point</th><th>Value as entered</th><th>Method</th><th></th></tr></thead><tbody>${ms.map(m => `<tr><td>${esc(PAR[m.parameter] || m.parameter)} <span class="l-src">${esc(m.indicator)}</span></td><td>${esc(m.point || "")}</td><td>${esc(m.value_as_entered)} ${esc(m.unit_as_entered || "")}</td><td>${esc(METH[m.method] || m.method)}${m.instrument_or_kit ? "<br><span class='l-src'>" + esc(m.instrument_or_kit.name || m.instrument_or_kit.laboratory || "") + "</span>" : ""}</td><td><button class="btn ghost sm no-print" type="button" data-mfix="${m.id}">Correct</button></td></tr>`).join("")}</tbody></table></div>` : `<p class="l-src">No measurements at this visit.</p>`}
           ${lab ? `<div class="panel"><b>Laboratory pair ${v.date.slice(0, 4)}:</b> ${esc(lab.status)}${lab.status !== "result received" && lab.status !== "not done this year" ? ` <button class="btn sm no-print" type="button" id="vLab">Add the laboratory results</button>` : ""}</div>` : ""}</section>
         <section class="f04-b"><h3>Crew, notes and sign-off</h3><table class="t-kv">
           <tr><th>Crew members</th><td>${show(v.crew_size)} ${fix("crew_size")}</td></tr><tr><th>Hours on site</th><td>${show(v.hours_on_site)} ${fix("hours_on_site")}</td></tr>
@@ -666,7 +669,7 @@ window.ToolPlan = (function () {
     q("#lbF").onsubmit = e => {
       e.preventDefault();
       const kit = {name: q("#lbN").value, laboratory: q("#lbN").value, report_date: q("#lbD").value}, at = q("#lbD").value + "T09:00:00";
-      const add = (par, pt, val, unit) => St.add("measurements", {id: St.nextId("measurements", `M-${v.id.slice(2)}-L`), visit: v.id, indicator: "IND-05", parameter: par, point: pt, value_as_entered: String(val), unit_as_entered: unit,
+      const add = (par, pt, val, unit) => St.add("measurements", {id: St.nextId("measurements", `M-${v.id.slice(2)}-L`), visit: v.id, indicator: par === "turbidity" ? "IND-03" : "IND-04", parameter: par, point: pt, value_as_entered: String(val), unit_as_entered: unit,
         method: "laboratory", instrument_or_kit: kit, flow_present: null, sample_time: null, photo: null, recorded_by_role: "laboratory", recorded_at: at});
       add("nitrate", "inlet", q("#lbI").value, q("#lbU").value); add("nitrate", "outlet", q("#lbO").value, q("#lbU").value);
       if (q("#lbTI").value) add("turbidity", "inlet", q("#lbTI").value, "NTU"); if (q("#lbTO").value) add("turbidity", "outlet", q("#lbTO").value, "NTU");
