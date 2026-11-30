@@ -492,7 +492,7 @@ window.ToolPlan = (function () {
           <div class="f"><label>Areas mowed</label><input name="mow_areas" value="${esc((v.mowing?.areas || []).join("; "))}" placeholder="Berms, access paths, other"></div>
           <p>At the target height?</p>${yn("mow_target", v.mowing?.at_target_height)}<label class="check"><input type="checkbox" name="mow_photo"${v.mowing?.photo ? " checked" : ""}> Photo taken (the area looks different from the last visit)</label></fieldset>` : ""}
         <fieldset><legend>Before you leave</legend>
-          ${ON_SITE.includes(v.type) ? `<label class="check"><input type="checkbox" name="pp"${v.all_photo_points_taken ? " checked" : ""}> Overview photos taken from all photo points${pp ? ` (${pp.count}: ${esc(pp.where)})` : ""} <span class="l-chip r">Required</span></label>` : ""}
+          ${ON_SITE.includes(v.type) ? `<label class="check"><input type="checkbox" name="pp"${v.all_photo_points_taken ? " checked" : ""}> Overview photos taken from all photo spots${pp ? ` (${pp.count}: ${esc(pp.where)})` : ""} <span class="l-chip r">Required</span></label>` : ""}
           <div class="grid3"><div class="f"><label>Crew size</label><input type="number" min="1" name="crew" value="${v.crew_size ?? ""}"></div><div class="f"><label>Hours on site</label><input type="number" min="0" step="0.25" name="hours" value="${v.hours_on_site ?? ""}"></div></div>
           <div class="f"><label>What was done; observations</label><textarea name="notes">${esc(v.notes || "")}</textarea></div></fieldset>
         <div id="vMissing"></div>
@@ -537,7 +537,7 @@ window.ToolPlan = (function () {
   }
   function missing(s, v) {
     const m = [], w = v.form.water, nitrate = nitrateSys(s.type);
-    if (ON_SITE.includes(v.type) && !v.all_photo_points_taken) m.push("Overview photos from all photo points");
+    if (ON_SITE.includes(v.type) && !v.all_photo_points_taken) m.push("Overview photos from all photo spots");
     if (v.type === "Spring") {
       if (w.jar === undefined || w.jar === null) m.push("Jar comparison answer (yes / no)");
       if (!w.jar_photo) m.push("Photo of the two jars");
@@ -577,7 +577,7 @@ window.ToolPlan = (function () {
       }
     }
     const pp = (s.params || {}).photo_points;
-    v.photos = v.all_photo_points_taken && pp ? Array.from({length: pp.count}, (_, k) => ({id: `PH-${v.id}-pp${k + 1}`, photo_point: k + 1, caption: `Overview from photo point ${k + 1}`})) : [];
+    v.photos = v.all_photo_points_taken && pp ? Array.from({length: pp.count}, (_, k) => ({id: `PH-${v.id}-pp${k + 1}`, photo_point: k + 1, caption: `Overview from photo spot ${k + 1}`})) : [];
     delete v.form; delete v.tasks_planned; v.status = "closed"; v.sign_off = {initials: "DEMO", date: K().today()};
     const i = St.data.visits.findIndex(x => x.id === v.id); St.data.visits[i] = v; St.persist();
   }

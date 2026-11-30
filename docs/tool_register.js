@@ -36,7 +36,7 @@ window.ToolRegister = (function () {
     if (f.startsWith("cleanout level")) return ["level", "cleanout_level_sediment"];
     if (f.startsWith("nitrate-removal target")) return ["nitrate", "nitrate_removal_target"];
     if (f.startsWith("vegetation-cover target")) return ["percent", "vegetation_cover_target"];
-    if (f.startsWith("photo points")) return ["photos", "photo_points"];
+    if (/^photo (points|spots)/.test(f)) return ["photos", "photo_points"];   /* stored key unchanged; the manual now says photo spots */
     if (f.startsWith("pump")) return ["pump", "pump"];
     if (f.startsWith("target vegetation height")) return ["text", "target_vegetation_height"];
     if (f.startsWith("designated mowing")) return ["area", "designated_mowing_areas"];
@@ -146,8 +146,8 @@ window.ToolRegister = (function () {
     if (kind === "percent") return `<div class="f"><label for="${id}">${esc(f.field)}</label><div class="rg-inline"><input id="${id}" type="number" min="0" max="100" step="5" inputmode="numeric" data-pk="${key}" data-pt="percent" value="${v ? v.min_percent : ""}"><span>% at least</span></div>${note}</div>`;
     if (kind === "nitrate") return `<div class="f"><label for="${id}">${esc(f.field)}</label><div class="rg-inline"><span>Outlet at least</span><input id="${id}" type="number" min="0" step="0.5" inputmode="decimal" data-pk="${key}" data-pt="nitrate" value="${v ? v.min_difference : ""}"><span>mg/L NO3-N lower than the inlet, measured by</span>
       <select aria-label="Method" data-pm="${key}">${[["laboratory", "laboratory pair (ELAP-certified)"]].map(([m, t]) => `<option value="${m}"${v && v.method === m ? " selected" : ""}>${t}</option>`).join("")}</select></div>${note}<span class="l-src">Leave empty if the designer set no target.</span></div>`;
-    if (kind === "photos") return `<div class="f"><label for="${id}">${esc(f.field)}${req}</label><div class="rg-inline"><input id="${id}" type="number" min="1" max="20" inputmode="numeric" data-pk="${key}" data-pt="photos" value="${v ? v.count : ""}" aria-label="Number of photo points"><span>photo points, marked at</span></div>
-      <input data-pw="${key}" aria-label="Where the photo points are marked" value="${esc(v ? v.where : "")}" placeholder="For example: blue stakes at the inlet, the north berm and the outlet">${note}</div>`;
+    if (kind === "photos") return `<div class="f"><label for="${id}">${esc(f.field)}${req}</label><div class="rg-inline"><input id="${id}" type="number" min="1" max="20" inputmode="numeric" data-pk="${key}" data-pt="photos" value="${v ? v.count : ""}" aria-label="Number of photo spots"><span>photo spots, marked at</span></div>
+      <input data-pw="${key}" aria-label="Where the photo spots are marked" value="${esc(v ? v.where : "")}" placeholder="For example: blue stakes at the inlet, the north berm and the outlet">${note}</div>`;
     if (kind === "pump") return `<div class="f"><span class="rg-lab">${esc(f.field)}</span><div class="rg-inline" role="radiogroup" aria-label="Is there a pump">${["no", "yes"].map(x => `<label class="check"><input type="radio" name="rgPump" value="${x}" data-pk="${key}" data-pt="pump"${(v ? v.present : "no") === (x === "yes") || (!v && x === "no") ? " checked" : ""}> ${x === "yes" ? "Yes" : "No"}</label>`).join("")}</div>
       <input data-po="${key}" aria-label="Pump owner and contact" value="${esc(v && v.owner_contact || "")}" placeholder="Who owns it, who checks and repairs it, and how to reach them"${v && v.present ? "" : " hidden"}>${note}</div>`;
     const big = kind === "area";
@@ -170,7 +170,7 @@ window.ToolRegister = (function () {
       ["Documents", st.documents.length ? st.documents.map(d => d.title || d.kind).join("; ") : "None"],
       ["Sharing", `Location ${st.privacy.location}, documents ${st.privacy.documents}, status ${st.privacy.status}`]];
     return `<h3>7. Review and save</h3>
-      ${m.length ? `<div class="l-warn"><b>Not filled in yet:</b> ${m.map(([t, s]) => `<button type="button" class="rg-jump" data-rs="${s}">${esc(t)}</button>`).join(", ")}. You can save now and add them later from the card.${!pp ? " Photo points are needed before the first visit." : ""}</div>` : '<p class="l-chip g">Everything is filled in.</p>'}
+      ${m.length ? `<div class="l-warn"><b>Not filled in yet:</b> ${m.map(([t, s]) => `<button type="button" class="rg-jump" data-rs="${s}">${esc(t)}</button>`).join(", ")}. You can save now and add them later from the card.${!pp ? " Photo spots are needed before the first visit." : ""}</div>` : '<p class="l-chip g">Everything is filled in.</p>'}
       <table class="t-kv">${rows.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join("")}</table>
       <label class="check"><input type="checkbox" id="rgPlan" checked> Also start the ${planYear()} annual plan, with the visits the manual fixes that are still ahead</label>`;
   }

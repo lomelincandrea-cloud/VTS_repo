@@ -193,7 +193,7 @@
     if (f.startsWith("cleanout level")) return u(p.cleanout_level_sediment);
     if (f.startsWith("nitrate-removal target")) return p.nitrate_removal_target && p.nitrate_removal_target.text;
     if (f.startsWith("vegetation-cover target")) return p.vegetation_cover_target && p.vegetation_cover_target.min_percent + " %";
-    if (f.startsWith("photo points")) return p.photo_points && `${p.photo_points.count}: ${p.photo_points.where}`;
+    if (/^photo (points|spots)/.test(f)) return p.photo_points && `${p.photo_points.count}: ${p.photo_points.where}`;
     if (f.startsWith("designated mowing")) return p.designated_mowing_areas;
     if (f.startsWith("areas left unmowed")) return p.areas_left_unmowed;
     if (f.startsWith("pump")) return p.pump && (p.pump.present ? "Yes. " + (p.pump.owner_contact || "Owner not set") : "No");
