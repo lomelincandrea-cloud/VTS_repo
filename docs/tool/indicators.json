@@ -36,7 +36,7 @@
     "recorded_in": "Visit Sheet (photo); Site History"
   },
   {
-    "id": "IND-06",
+    "id": "IND-05",
     "goal": "Plants hold the soil",
     "indicator": "Plant cover in each zone; number of invasive species",
     "method": "Vegetation survey with the Field Guide",
@@ -45,7 +45,7 @@
     "recorded_in": "Visit Sheet; Site History"
   },
   {
-    "id": "IND-07",
+    "id": "IND-06",
     "goal": "Structures and berms are sound",
     "indicator": "Problems found at the condition check, and how many were fixed before October 1",
     "method": "Condition check with the drawing of the system",
@@ -54,7 +54,7 @@
     "recorded_in": "Visit Sheet; Corrective Maintenance Log"
   },
   {
-    "id": "IND-08",
+    "id": "IND-07",
     "goal": "Problems get fixed",
     "indicator": "Repairs opened and closed in the year; problems that came back",
     "method": "Corrective Maintenance Log",
@@ -63,7 +63,7 @@
     "recorded_in": "Corrective Maintenance Log; Site History"
   },
   {
-    "id": "IND-09",
+    "id": "IND-08",
     "goal": "Maintenance happens as planned",
     "indicator": "How many planned visits were done (for example, 9 of 10)",
     "method": "Annual Plan compared with the Site History",

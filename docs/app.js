@@ -54,7 +54,7 @@ function selSys(k){curSys=k;
   const s=SYS[k],nx=NEXT[k],c=$("#sysCard");
   c.classList.remove("h-in");void c.offsetWidth;c.classList.add("h-in");
   c.innerHTML=`<h3>${esc(s.n)}</h3><p class="h-short">${esc(s.s)}</p><div class="grid2"><p>${esc(s.what)}</p><p><strong>Looking after it:</strong> ${esc(s.upkeep)}</p></div>
-    <p class="h-next">Next, the water enters ${nx?"the "+esc(SYS[nx].n.toLowerCase()):"Monterey Bay"}.</p><div class="row"><a class="btn" href="#learn/manual/${k}">Read the manual: ${esc(s.n)} →</a></div>${sysLinks(k)}`;
+    <p class="h-next">Next, the water enters ${nx?"the "+esc(SYS[nx].n.toLowerCase()):"Monterey Bay"}.</p><div class="row"><a class="btn" href="#learn/manual/${k}">Read the manual: ${esc(s.n)}</a></div>${sysLinks(k)}`;
   const m=$("#sysMap");if(m)m.onclick=e=>{e.preventDefault();mapF=k;mapChips();homeMap();const b=$("#homemap");if(b)b.scrollIntoView({block:"center"})};}
 /* R10.5: one row of text links, only to pages that exist for this system (no link to an empty page) */
 function sysLinks(k){const L=window.VTS_LEARN||{},tp=(L.topics||[]).find(t=>t.sys===k&&!/Tasks$/.test(t.title||"")),parts=((L.parts||{})[k]||[]).length,

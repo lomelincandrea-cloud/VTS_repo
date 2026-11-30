@@ -7001,7 +7001,7 @@
   {
    "id": "M-008",
    "visit": "V-SB-2026-04-15",
-   "indicator": "IND-06",
+   "indicator": "IND-05",
    "parameter": "vegetation_cover",
    "point": null,
    "value_as_entered": "75",
@@ -7017,7 +7017,7 @@
   {
    "id": "M-009",
    "visit": "V-SB-2026-04-15",
-   "indicator": "IND-06",
+   "indicator": "IND-05",
    "parameter": "invasive_species_count",
    "point": null,
    "value_as_entered": "1",
@@ -7289,7 +7289,7 @@
   {
    "id": "M-026",
    "visit": "V-TW-2026-04-15",
-   "indicator": "IND-06",
+   "indicator": "IND-05",
    "parameter": "vegetation_cover",
    "point": null,
    "value_as_entered": "85",
@@ -7305,7 +7305,7 @@
   {
    "id": "M-027",
    "visit": "V-TW-2026-04-15",
-   "indicator": "IND-06",
+   "indicator": "IND-05",
    "parameter": "invasive_species_count",
    "point": null,
    "value_as_entered": "2",
@@ -7803,7 +7803,7 @@
   {
    "id": "M-052",
    "visit": "V-VD-2026-04-15",
-   "indicator": "IND-06",
+   "indicator": "IND-05",
    "parameter": "vegetation_cover",
    "point": null,
    "value_as_entered": "60",
@@ -7819,7 +7819,7 @@
   {
    "id": "M-053",
    "visit": "V-VD-2026-04-15",
-   "indicator": "IND-06",
+   "indicator": "IND-05",
    "parameter": "invasive_species_count",
    "point": null,
    "value_as_entered": "3",

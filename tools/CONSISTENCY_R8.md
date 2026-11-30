@@ -66,4 +66,4 @@ Rule: if the site differs, the site changes. If the manual sources disagree amon
 | Photo points | "Photo spots (number and where they are marked)" and "Overview photos taken from all photo spots" in F04, the appendix and Site_Params. Not an indicator. |
 | Sediment removal in F02 / F03 | Own conditional row in SB, TW, VD F02/F03 and in the 1.3 general table; WB F02/F03 "Sediment check" row at routine visits. |
 | Control structures task name | "Test and Clear Control Structures" for all systems (SB_T04, VD_T04 renamed; v1.0 names kept in Legacy_map). |
-| Indicators (section D) | `indicators.json` rebuilt from the 8-row 1.4 table. IDs kept by goal: IND-01, 02, 03, 04, 06, 07, 08, 09. IND-05 (laboratory) is now part of IND-04; IND-10 (photos) retired. `render_reports.py`: all checks pass. |
+| Indicators (section D) | `indicators.json` rebuilt from the 8-row 1.4 table. Numbered IND-01 to IND-08 in table order (R11). Laboratory results are part of IND-04 (nitrate) or IND-03 (turbidity); photos are not an indicator. Records saved with the R9 codes are read by what was measured. `render_reports.py`: all checks pass. |

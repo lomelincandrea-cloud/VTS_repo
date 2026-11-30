@@ -7,6 +7,10 @@ window.VTSReport = (function () {
   const FACTOR = 4.43, NO_DATA = "No data recorded";
   const EVIDENCE = {"test strip": "Field check (test strip)", "portable photometer": "Field check (photometer)", "laboratory": "Laboratory", "visual": "Visual check"};
   const VTYPE = {"After storm": "Post-storm"}, vtype = t => VTYPE[t] || t;   /* stored value of older records -> the manual's name */
+  /* indicator of a stored measurement, by its parameter: records saved before R11 (IND-05 laboratory, IND-05..09) read with the new numbers */
+  const IND_OF = {water_at_inlet_no_shortcuts: "IND-01", sediment_depth: "IND-02", jar_outlet_clearer: "IND-03", turbidity: "IND-03",
+    nitrate: "IND-04", vegetation_cover: "IND-05", invasive_species_count: "IND-05"};
+  const indOf = m => get(IND_OF, m.parameter, m.indicator);
   const SYS_NAME = {SB: "Sediment basin", TW: "Treatment wetland", VD: "Vegetated ditch", WB: "Woodchip bioreactor"};
   const CONVERSION_NOTE = "Nitrate as NO3 and nitrate-nitrogen as NO3-N are the same measurement in two units. NO3 = NO3-N x 4.43. " +
     "Values are shown as mg/L as NO3-N, with the NO3 equivalent in brackets.";
@@ -80,7 +84,7 @@ window.VTSReport = (function () {
     R.cor_all = data.corrective_entries.filter(c => c.site === siteId);
     R.in_period = x => R.start <= x && x <= R.end;
     R.mdate = m => R.vid[m.visit].date;
-    R.meas = ({ind = null, par = null, year = null, method = null} = {}) => sortBy(R.meas_all.filter(m => (ind === null || m.indicator === ind) && (par === null || m.parameter === par)
+    R.meas = ({ind = null, par = null, year = null, method = null} = {}) => sortBy(R.meas_all.filter(m => (ind === null || indOf(m) === ind) && (par === null || m.parameter === par)
       && (method === null || m.method === method) && (year === null || R.mdate(m).slice(0, 4) === String(year))), m => [R.mdate(m), m.point || ""]);
     R.obs = pred => R.obs_all.filter(o => R.in_period(R.vid[o.visit].date) && pred(o));
     R.item_q = i => get(items[i] || {}, "question", i);
@@ -209,7 +213,7 @@ window.VTSReport = (function () {
     const plan = data.annual_plans.find(a => a.site === siteId && a.year === R.year) || null;
     const planned = get(plan || {}, "planned_visits", []).filter(x => x.date <= R.end);
     const cor = correctiveRows(R);
-    const vegMeas = {}; R.meas({ind: "IND-06", year: R.year}).forEach(m => { vegMeas[m.parameter] = m; });
+    const vegMeas = {}; R.meas({ind: "IND-05", year: R.year}).forEach(m => { vegMeas[m.parameter] = m; });
     const burrowObs = R.obs(o => truthy(get(o, "burrows")));
     const wildlifeShared = get(s.sharing, "wildlife_in_food_safety_record", false);
     const farm = R.obs(o => R.item_sec(o.item) === "Boundaries & farm activity");
@@ -288,22 +292,22 @@ window.VTSReport = (function () {
       lab.rows.length ? lab.rows[0].date : NO_DATA, LABTXT,
       joinOr(yrs.flatMap(y => comparisons(R, R.meas({par: "nitrate", year: y, method: "laboratory"})).map(c => `${y}: ${c.text.split(" (")[0]}`)), " · "),
       s.type === "SB" ? "not_applicable" : lc.length ? "measured" : fc.length ? "not_rated" : "no_data");
-    const veg = {}; R.meas({ind: "IND-06", year: Y}).forEach(m => { veg[m.parameter] = m; }); const vt = get(p, "vegetation_cover_target"), hasVeg = Object.keys(veg).length > 0;
-    add("IND-06", truthy(vt) ? `Cover at least ${vt.min_percent} %` : "Target not set",
+    const veg = {}; R.meas({ind: "IND-05", year: Y}).forEach(m => { veg[m.parameter] = m; }); const vt = get(p, "vegetation_cover_target"), hasVeg = Object.keys(veg).length > 0;
+    add("IND-05", truthy(vt) ? `Cover at least ${vt.min_percent} %` : "Target not set",
       hasVeg ? `${veg.vegetation_cover.value_as_entered} % cover (estimate); ${veg.invasive_species_count.value_as_entered} invasive species` : NO_DATA,
       hasVeg ? R.mdate(veg.vegetation_cover) : NO_DATA, "Vegetation survey with the Field Guide",
-      joinOr(yrs.flatMap(y => R.meas({ind: "IND-06", par: "vegetation_cover", year: y}).map(m => `${y}: ${m.value_as_entered} %`)), " · "),
+      joinOr(yrs.flatMap(y => R.meas({ind: "IND-05", par: "vegetation_cover", year: y}).map(m => `${y}: ${m.value_as_entered} %`)), " · "),
       !truthy(vt) ? "target_not_set" : !has(veg, "vegetation_cover") ? "no_data" : met(parseFloat(veg.vegetation_cover.value_as_entered) >= vt.min_percent));
     const struct = foodSafety(data, indicators, items, siteId).structures;
-    add("IND-07", "All findings repaired before October 1", struct.visit !== NO_DATA ? `${struct.findings} findings; ${struct.fixed_before_oct1} repaired before October 1` : NO_DATA,
+    add("IND-06", "All findings repaired before October 1", struct.visit !== NO_DATA ? `${struct.findings} findings; ${struct.fixed_before_oct1} repaired before October 1` : NO_DATA,
       struct.visit, "Condition check", NO_DATA,
       struct.visit === NO_DATA ? "no_data" : struct.fixed_before_oct1 === struct.findings ? "met" : R.end < `${Y}-10-01` ? "not_due" : "not_met");
     const opened = cor.length, closed = cor.filter(c => c.status === "resolved").length;
     const prevItems = new Set(R.obs_all.filter(o => R.vid[o.visit].date.slice(0, 4) === String(Y - 1) && o.answer === "abnormal").map(o => o.item));
     const back = [...new Set(R.obs(o => o.answer === "abnormal").filter(o => prevItems.has(o.item)).map(o => o.item))].sort();
-    add("IND-08", "Target not set", `${opened} opened, ${closed} closed; came back from ${Y - 1}: ${back.join(", ") || "none"}`, R.end, "Corrective Maintenance Log", NO_DATA, "target_not_set");
+    add("IND-07", "Target not set", `${opened} opened, ${closed} closed; came back from ${Y - 1}: ${back.join(", ") || "none"}`, R.end, "Corrective Maintenance Log", NO_DATA, "target_not_set");
     const done = planned.filter(x => R.visits.some(v => v.date === x.date)).length;
-    add("IND-09", "All planned visits done", planned.length ? `${done} of ${planned.length} planned visits done` : NO_DATA, R.end, "Annual Plan compared with the Site History", NO_DATA,
+    add("IND-08", "All planned visits done", planned.length ? `${done} of ${planned.length} planned visits done` : NO_DATA, R.end, "Annual Plan compared with the Site History", NO_DATA,
       planned.length ? met(done === planned.length) : "no_data");
 
     /* charts: laboratory and field checks are separate charts; every method its own series; points only */
@@ -351,5 +355,5 @@ window.VTSReport = (function () {
 
   /* checklist items as report_model.load reads them from the Checklist_Items sheet */
   const itemsFrom = checklist => Object.fromEntries((checklist || []).map(c => [c.id, {question: c.q, section: c.sec}]));
-  return {foodSafety, waterSummary, itemsFrom, STATUS, NO_DATA, SYS_NAME, nitrateDisplay, _py: {pyRound, fixed, pyFloat, sig}};
+  return {foodSafety, waterSummary, indOf, itemsFrom, STATUS, NO_DATA, SYS_NAME, nitrateDisplay, _py: {pyRound, fixed, pyFloat, sig}};
 })();

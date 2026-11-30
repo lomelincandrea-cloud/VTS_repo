@@ -11,7 +11,8 @@ Rules (COWORK 2026-11-19, Part 3):
 - A strip result is the closest color block. It is shown as the span between the neighbouring blocks, with no decimals.
 - Inlet minus outlet only between the SAME method at the SAME visit, labelled a rough comparison. Never a % removal.
 - No laboratory result for the year -> "No laboratory result yet". Strips never stand in for it.
-- Indicators are the 8 rows of the 1.4 table (IND-05 and IND-10 retired in R9). Counts, never percentages.
+- Indicators are the 8 rows of the 1.4 table, IND-01 to IND-07 (renumbered in R11). Counts, never percentages.
+- A stored measurement counts for the indicator of what was measured (IND_OF), so records saved with the older codes still read right.
 - Anything not recorded prints "No data recorded".
 - Only closed visits count. A visit still being filled in (draft) is not a record yet.
 - Indicator status comes only from the target written for it (see STATUS); no target -> "Target not set".
@@ -27,6 +28,10 @@ FACTOR = 4.43
 NO_DATA = "No data recorded"
 EVIDENCE = {"test strip": "Field check (test strip)", "portable photometer": "Field check (photometer)", "laboratory": "Laboratory", "visual": "Visual check"}
 VTYPE = {"After storm": "Post-storm"}   # stored value of older records -> the manual's name
+# indicator of a stored measurement, by its parameter: records saved before R11 (IND-05 laboratory, IND-05..09) read with the new numbers
+IND_OF = {"water_at_inlet_no_shortcuts": "IND-01", "sediment_depth": "IND-02", "jar_outlet_clearer": "IND-03", "turbidity": "IND-03",
+          "nitrate": "IND-04", "vegetation_cover": "IND-05", "invasive_species_count": "IND-05"}
+def ind_of(m): return IND_OF.get(m["parameter"], m["indicator"])
 SYS_NAME = {"SB": "Sediment basin", "TW": "Treatment wetland", "VD": "Vegetated ditch", "WB": "Woodchip bioreactor"}
 CONVERSION_NOTE = ("Nitrate as NO3 and nitrate-nitrogen as NO3-N are the same measurement in two units. NO3 = NO3-N x 4.43. "
                    "Values are shown as mg/L as NO3-N, with the NO3 equivalent in brackets.")
@@ -119,7 +124,7 @@ class Records:
 
     def mdate(self, m): return self.vid[m["visit"]]["date"]
     def meas(self, ind=None, par=None, year=None, method=None):
-        out = [m for m in self.meas_all if (ind is None or m["indicator"] == ind) and (par is None or m["parameter"] == par)
+        out = [m for m in self.meas_all if (ind is None or ind_of(m) == ind) and (par is None or m["parameter"] == par)
                and (method is None or m["method"] == method) and (year is None or self.mdate(m)[:4] == str(year))]
         return sorted(out, key=lambda m: (self.mdate(m), m.get("point") or ""))
     def obs(self, pred): return [o for o in self.obs_all if self.in_period(self.vid[o["visit"]]["date"]) and pred(o)]
@@ -266,7 +271,7 @@ def food_safety(data, indicators, items, site_id, include_history=False):
     planned = [x for x in (plan or {}).get("planned_visits", []) if x["date"] <= R.end]
     done_types = [v for v in R.visits]
     cor = corrective_rows(R)
-    veg_meas = {m["parameter"]: m for m in R.meas(ind="IND-06", year=R.year)}
+    veg_meas = {m["parameter"]: m for m in R.meas(ind="IND-05", year=R.year)}
     burrow_obs = R.obs(lambda o: o.get("burrows"))
     wildlife_shared = s["sharing"].get("wildlife_in_food_safety_record", False)
     farm = R.obs(lambda o: R.item_sec(o["item"]) == "Boundaries & farm activity")
@@ -351,22 +356,22 @@ def water_summary(data, indicators, items, site_id, years=3):
         lab["rows"][0]["date"] if lab["rows"] else NO_DATA, 'Laboratory: sample by a qualified professional, ELAP-certified laboratory. Field check (test strip): a range, not a result',
         " · ".join(f'{y}: {c["text"].split(" (")[0]}' for y in yrs for c in comparisons(R, R.meas(par="nitrate", year=y, method="laboratory"))) or NO_DATA,
         "not_applicable" if s["type"] == "SB" else "measured" if lc else "not_rated" if fc else "no_data")
-    veg = {m["parameter"]: m for m in R.meas(ind="IND-06", year=Y)}; vt = p.get("vegetation_cover_target")
-    add("IND-06", f'Cover at least {vt["min_percent"]} %' if vt else "Target not set",
+    veg = {m["parameter"]: m for m in R.meas(ind="IND-05", year=Y)}; vt = p.get("vegetation_cover_target")
+    add("IND-05", f'Cover at least {vt["min_percent"]} %' if vt else "Target not set",
         (f'{veg["vegetation_cover"]["value_as_entered"]} % cover (estimate); {veg["invasive_species_count"]["value_as_entered"]} invasive species' if veg else NO_DATA),
         R.mdate(veg["vegetation_cover"]) if veg else NO_DATA, "Vegetation survey with the Field Guide",
-        " · ".join(f'{y}: {m["value_as_entered"]} %' for y in yrs for m in R.meas(ind="IND-06", par="vegetation_cover", year=y)) or NO_DATA,
+        " · ".join(f'{y}: {m["value_as_entered"]} %' for y in yrs for m in R.meas(ind="IND-05", par="vegetation_cover", year=y)) or NO_DATA,
         "target_not_set" if not vt else "no_data" if "vegetation_cover" not in veg else met(float(veg["vegetation_cover"]["value_as_entered"]) >= vt["min_percent"]))
     struct = food_safety(data, indicators, items, site_id)["structures"]
-    add("IND-07", "All findings repaired before October 1", f'{struct["findings"]} findings; {struct["fixed_before_oct1"]} repaired before October 1' if struct["visit"] != NO_DATA else NO_DATA,
+    add("IND-06", "All findings repaired before October 1", f'{struct["findings"]} findings; {struct["fixed_before_oct1"]} repaired before October 1' if struct["visit"] != NO_DATA else NO_DATA,
         struct["visit"], "Condition check", NO_DATA,
         "no_data" if struct["visit"] == NO_DATA else "met" if struct["fixed_before_oct1"] == struct["findings"] else "not_due" if R.end < f"{Y}-10-01" else "not_met")
     opened = len(cor); closed = sum(1 for c in cor if c["status"] == "resolved")
     prev_items = {o["item"] for o in R.obs_all if R.vid[o["visit"]]["date"][:4] == str(Y - 1) and o["answer"] == "abnormal"}
     back = sorted({o["item"] for o in R.obs(lambda o: o["answer"] == "abnormal") if o["item"] in prev_items})
-    add("IND-08", "Target not set", f'{opened} opened, {closed} closed; came back from {Y-1}: {", ".join(back) or "none"}', R.end, "Corrective Maintenance Log", NO_DATA, "target_not_set")
+    add("IND-07", "Target not set", f'{opened} opened, {closed} closed; came back from {Y-1}: {", ".join(back) or "none"}', R.end, "Corrective Maintenance Log", NO_DATA, "target_not_set")
     done = sum(1 for x in planned if any(v["date"] == x["date"] for v in R.visits))
-    add("IND-09", "All planned visits done", f'{done} of {len(planned)} planned visits done' if planned else NO_DATA, R.end, "Annual Plan compared with the Site History", NO_DATA,
+    add("IND-08", "All planned visits done", f'{done} of {len(planned)} planned visits done' if planned else NO_DATA, R.end, "Annual Plan compared with the Site History", NO_DATA,
         met(done == len(planned)) if planned else "no_data")
 
     # charts: laboratory and field checks are separate charts; every method its own series; points only

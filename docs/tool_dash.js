@@ -8,8 +8,8 @@ window.ToolDash = (function () {
   const esc = s => K().esc(s), q = (s, r) => K().q(s, r), qa = (s, r) => K().qa(s, r);
   const NUNJUCKS = "https://cdnjs.cloudflare.com/ajax/libs/nunjucks/3.2.4/nunjucks.min.js";
   /* short column names for the matrix; every card and tooltip shows the goal of the 1.4 table (indicators.json) */
-  const SHORT = {"IND-01": "Water flow", "IND-02": "Sediment", "IND-03": "Turbidity (jars)", "IND-04": "Nitrate", "IND-06": "Plant cover",
-    "IND-07": "Structures", "IND-08": "Problems fixed", "IND-09": "Visits as planned"};
+  const SHORT = {"IND-01": "Water flow", "IND-02": "Sediment", "IND-03": "Turbidity (jars)", "IND-04": "Nitrate", "IND-05": "Plant cover",
+    "IND-06": "Structures", "IND-07": "Problems fixed", "IND-08": "Visits as planned"};
   const MARK = {met: ["✓", "g"], not_met: ["✕", "r"], not_due: ["…", "y"], target_not_set: ["○", ""], no_data: ["–", "n"], not_rated: ["◇", "b"], not_applicable: ["n/a", "n"], measured: ["▲", "b"]};
   const filt = {site: "", type: "", year: null};
   let indicators = null, env = null, dmap = null, sel = null;
@@ -160,14 +160,14 @@ window.ToolDash = (function () {
     if (["no_data", "not_applicable"].includes(i.status) && nd) return "";
     switch (i.id) {
       case "IND-01": { const m = r.match(/at (\d+) of (\d+) visits/); return m ? ring(+m[1], +m[2], "visits with water", `${i.goal}: ${r}. Target: ${i.target}`) : ""; }
-      case "IND-09": { const m = r.match(/(\d+) of (\d+) planned/); return m ? ring(+m[1], +m[2], "planned visits done", `${i.goal}: ${r}. Target: ${i.target}`) : ""; }
+      case "IND-08": { const m = r.match(/(\d+) of (\d+) planned/); return m ? ring(+m[1], +m[2], "planned visits done", `${i.goal}: ${r}. Target: ${i.target}`) : ""; }
       case "IND-02": { const rps = [...r.matchAll(/(RP\d+): (\d+(?:\.\d+)?) (\w+)/g)].map(m => [m[1], +m[2], m[3]]); const p = s.params || {};
         return rps.length ? gauges(rps, p.warning_level_sediment && p.warning_level_sediment.value, p.cleanout_level_sediment && p.cleanout_level_sediment.value, rps[0][2]) : ""; }
       case "IND-04": { const rows = (w.lab && w.lab.rows) || [], a = rows.filter(x => x.point === "inlet").pop(), b = rows.filter(x => x.point === "outlet").pop();
         return a && b && i.status === "measured" ? inout(num(a.value), num(b.value), "mg/L NO3-N", "measured by a laboratory") : ""; }
-      case "IND-06": { const v = num(r), inv = num((r.match(/(\d+) invasive/) || [])[1]) || 0, t = num(i.target); return v === null ? "" : cover(v, t, inv); }
-      case "IND-07": { const m = r.match(/(\d+) findings?; (\d+) repaired/); return m ? pair(+m[1], +m[2], "found", "fixed by Oct 1") : ""; }
-      case "IND-08": { const m = r.match(/(\d+) opened, (\d+) closed/); return m ? pair(+m[1], +m[2], "opened", "closed") : ""; }
+      case "IND-05": { const v = num(r), inv = num((r.match(/(\d+) invasive/) || [])[1]) || 0, t = num(i.target); return v === null ? "" : cover(v, t, inv); }
+      case "IND-06": { const m = r.match(/(\d+) findings?; (\d+) repaired/); return m ? pair(+m[1], +m[2], "found", "fixed by Oct 1") : ""; }
+      case "IND-07": { const m = r.match(/(\d+) opened, (\d+) closed/); return m ? pair(+m[1], +m[2], "opened", "closed") : ""; }
       case "IND-03": return /^(yes|no)/i.test(r) ? jars(r) : "";
     }
     return "";
@@ -182,7 +182,7 @@ window.ToolDash = (function () {
           ${c || `<p class="d-nochart">${esc(i.result || RM().NO_DATA)}</p>`}
           ${c ? `<p class="d-res2">${esc(i.result)}</p>` : ""}<p class="l-src">Target: ${esc(i.target)}</p>
           ${i.id === "IND-04" && i.status === "measured" ? `<p class="l-src">Sample by a qualified professional, ELAP-certified laboratory. Shown as measured, not as compliance.</p>` : ""}
-          ${i.id === "IND-04" ? fieldList(w) : ""}${i.id === "IND-01" || i.id === "IND-09" ? "" : spark(tr, i.id === "IND-02" ? " in" : "")}</article>`; }).join("")}</div></section>`;
+          ${i.id === "IND-04" ? fieldList(w) : ""}${i.id === "IND-01" || i.id === "IND-08" ? "" : spark(tr, i.id === "IND-02" ? " in" : "")}</article>`; }).join("")}</div></section>`;
   }
   const legend = () => `<p class="d-legend">${Object.keys(MARK).map(k => chip(k)).join(" ")}</p>`;
 

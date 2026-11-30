@@ -64,7 +64,7 @@ def checks(data, indicators, made):
         report(n_notes >= n_tables, f"{stem.name}: conversion note present ({n_notes}) for each nitrate table ({n_tables})")
         report(not re.search(r"%\s*removal|removal\s*\(%\)|percent removal", html, re.I), f"{stem.name}: no percent removal")
         report(not re.search(r"\d\s*%\s*(of|\((?!estimate))", html), f"{stem.name}: indicators as counts, no percentages (plant cover estimates excepted)")
-        report("IND-05" not in html and "IND-10" not in html and "photo point" not in html.lower(), f"{stem.name}: no retired indicator (IND-05, IND-10) and no 'photo points'")
+        report(not re.search(r"IND-(09|1\d)", html) and "photo point" not in html.lower(), f"{stem.name}: indicators IND-01 to IND-08 only, no 'photo points'")
         if "water_summary" in stem.name:
             site = next(s for s in data["sites"] if stem.name.startswith(s["id"]))
             loc = site.get("location") or {}

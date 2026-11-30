@@ -3,6 +3,8 @@
 One source: the indicators of the reports and the Tool dashboard are the rows of that table.
 IDs are kept stable: a row keeps its ID as long as its Goal matches indicators.json (or a goal renamed in the manual, see RENAMED);
 new rows get the next free ID; rows removed from the manual are reported, not silently dropped.
+R11 (2026-11-30): renumbered IND-01..IND-08 in table order, no gaps. Old codes (R9: IND-05 laboratory, IND-06..IND-10)
+are read by report_model.ind_of from the measured parameter, so stored records keep working.
 Columns of the table (batch B, 2026-11-30): Goal | What to check | How | When | Recorded in. Counts, never percentages.
 
 Run:  python build_indicators.py
@@ -19,7 +21,7 @@ UNIT = [(r"\(%\)", "%"), (r"\(in\)", "in"), (r"\(mg/L\)", "mg/L"), (r"\(yes / no
 RENAMED = {"The water leaves cleaner": "The system reduces turbidity", "The system reduced turbidity": "The system reduces turbidity",
            "Plants hold the soil and do their job": "Plants hold the soil", "Problems are fixed": "Problems get fixed",
            "Water reaches the system and successfully moves through the entire system": "Water reaches the system and moves through all of it"}
-RETIRED = {"IND-05": "laboratory nitrate is now part of the nitrate row (IND-04)", "IND-10": "photo spots are defined in the task procedure, not an indicator"}
+RETIRED = {}   # IDs never to reuse (none since the R11 renumbering)
 
 
 def read_framework():
