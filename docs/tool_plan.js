@@ -413,6 +413,10 @@ window.ToolPlan = (function () {
     return secs.flatMap(sc => all.filter(i => i.sec === sc)).map((i, k) => ({...i, n: k + 1}));
   }
   const chkTypeOf = v => v.type === "Spring" ? "Routine" : VT(v.type);   /* F04 columns Routine / Post-storm / Pre-storm; the spring visit uses the routine items */
+  /* the F04 visit columns in words (no letters: "P" could be post-storm or pre-storm) */
+  const COLS = ["Routine", "Post-storm", "Pre-storm"];
+  const colsNote = v => `<p class="l-src f04-cols">Visit columns of the F04: ${COLS.map(c => c === chkTypeOf(v) ? `<b>${c}</b>` : c).join(" · ")}. ${v.type === "Spring"
+    ? "Spring visit: Routine items plus the spring tasks." : `This ${esc(VT(v.type).toLowerCase())} visit uses the ${esc(chkTypeOf(v))} column.`}</p>`;
   const itemsFor = (s, v) => v.type === "January review" ? [] : f04Items(s.type).filter(i => i.vis.includes(chkTypeOf(v)));
   function siteConditions(s) {
     const p = s.params || {}, rows = ((L.siteParams || {})[s.type] || []).map(f => {
@@ -462,7 +466,7 @@ window.ToolPlan = (function () {
         <div class="grid2"><div class="f"><label>Inspector</label><input name="inspector" value="${esc(v.inspector || "")}"></div><div class="f"><label>Weather</label><input name="weather" value="${esc(v.weather || "")}" placeholder="for example, sunny, light rain"></div></div>
         ${siteConditions(s)}
         ${ON_SITE.includes(v.type) ? `<fieldset><legend>Did water reach the inlet and move through the whole system, with no shortcuts?</legend>${yn("water_at_inlet", f.water_at_inlet)}</fieldset>` : ""}
-        ${items.length ? `<h3>Inspection checklist <span class="l-src">${items.length} items for this visit</span></h3>${items.map(i => { const a = f.items[i.id] || {}; const head = i.sec !== sec ? `<h4 class="t-sec">${esc(sec = i.sec)}</h4>` : "";
+        ${items.length ? `<h3>Inspection checklist <span class="l-src">${items.length} items for this visit</span></h3>${colsNote(v)}${items.map(i => { const a = f.items[i.id] || {}; const head = i.sec !== sec ? `<h4 class="t-sec">${esc(sec = i.sec)}</h4>` : "";
           return head + `<div class="t-item-q${a.a === "abnormal" ? " ab" : ""}" data-item="${i.id}"><p><b>${i.n}. ${esc(i.q)}</b> <span class="l-src">${i.id}${f.items[i.id] && f.items[i.id].a ? "" : " · not answered"}</span></p><p class="l-src">${esc(i.look)}</p>
             <div class="t-seg" role="group" aria-label="Answer">${[["ok", "OK"], ["abnormal", "Abnormal"], ["na", "N/A"]].map(([k, n]) => `<button type="button" data-ans="${k}" aria-pressed="${a.a === k}">${n}</button>`).join("")}</div>
             ${a.a === "abnormal" ? `<p class="l-warn"><b>If abnormal:</b> ${esc(i.ab)}</p><div class="grid2"><div class="f"><label>Location in the system</label><input data-k="loc" value="${esc(a.loc || "")}"></div><div class="f"><label>Notes</label><input data-k="note" value="${esc(a.note || "")}"></div></div>
@@ -587,8 +591,9 @@ window.ToolPlan = (function () {
     let sec = "";
     const rows = items.map(i => {
       const o = obs.find(x => x.item === i.id), ab = o && o.answer === "abnormal";
-      const head = i.sec !== sec ? `<tr class="f04-sec"><th colspan="7" scope="colgroup">${esc(sec = i.sec)}</th></tr>` : "";
+      const head = i.sec !== sec ? `<tr class="f04-sec"><th colspan="10" scope="colgroup">${esc(sec = i.sec)}</th></tr>` : "";
       return head + `<tr class="${ab ? "f04-ab" : o ? "" : "f04-na"}"><td>${i.n}</td><td><b>${esc(i.q)}</b><br><span class="l-src">${esc(i.look)} · ${i.id}</span></td>
+        ${COLS.map(c => `<td class="f04-vc">${i.vis.includes(c) ? `<span aria-label="applies at the ${c.toLowerCase()} visit">●</span>` : `<span class="muted" aria-label="does not apply">·</span>`}</td>`).join("")}
         <td>${o ? esc(ANS[o.answer] || o.answer) : '<span class="muted">Not answered</span>'}${o && o.burrows ? `<br><span class="l-src">${esc(o.burrows.count_range)}, ${esc(o.burrows.in_use)}, ${esc(o.burrows.trend)}</span>` : ""}</td>
         <td>${ab ? esc(i.ab) : ""}</td><td>${i.go.map(taskLink).join("<br>")}</td><td>${o && o.photo ? "Yes" : ""}</td><td>${esc([o && o.location_in_system, o && o.note].filter(Boolean).join(" · "))}${o && o.fixed_now ? " <span class='l-chip g'>Fixed now</span>" : ""}</td></tr>`; }).join("");
     const answered = items.filter(i => obs.some(o => o.item === i.id)).length;
@@ -603,8 +608,8 @@ window.ToolPlan = (function () {
           <tr><th>Inspector</th><td>${show(v.inspector)}</td></tr><tr><th>Visit type</th><td>${esc(VT(v.type))}</td></tr>
           <tr><th>Last rain (date / amount)</th><td>${v.last_rain ? `${esc(v.last_rain.date)} / ${esc(v.last_rain.amount_in)} in` : NR}</td></tr><tr><th>Weather</th><td>${show(v.weather)}</td></tr></table></section>
         ${siteConditions(s)}
-        <section class="f04-b"><h3>Inspection checklist <span class="l-src">${items.length ? `${answered} of ${items.length} items answered · items of the ${esc(VT(chkTypeOf(v)).toLowerCase())} visit (${{"Routine": "R", "After storm": "A", "Pre-storm": "P"}[chkTypeOf(v)] || ""} column of the F04)` : ""}</span></h3>
-          ${items.length ? `<div class="scroll"><table class="c-tab f04-tab"><thead><tr><th>#</th><th>Item</th><th>Answer</th><th>If abnormal</th><th>Go to task</th><th>Photo</th><th>Notes</th></tr></thead><tbody>${rows}</tbody></table></div>` : `<p class="l-src">Office review: no checklist.</p>`}</section>
+        <section class="f04-b"><h3>Inspection checklist <span class="l-src">${items.length ? `${answered} of ${items.length} items answered` : ""}</span></h3>${items.length ? colsNote(v) : ""}
+          ${items.length ? `<div class="scroll"><table class="c-tab f04-tab"><thead><tr><th>#</th><th>Item</th>${COLS.map(c => `<th class="f04-vc">${c}</th>`).join("")}<th>Answer</th><th>If abnormal</th><th>Go to task</th><th>Photo</th><th>Notes</th></tr></thead><tbody>${rows}</tbody></table></div>` : `<p class="l-src">Office review: no checklist.</p>`}</section>
         <section class="f04-b"><h3>Tasks performed, measurements and photos</h3><table class="t-kv">
           <tr><th>Tasks performed</th><td>${(v.tasks_done || []).map(t => t[0] === "+" ? esc(t.slice(1)) : taskLink(t)).join("<br>") || NR}</td></tr>
           ${v.mowing ? `<tr><th>Mowing</th><td>${esc((v.mowing.areas || []).join("; ") || "areas not recorded")}; at target height: ${v.mowing.at_target_height === null || v.mowing.at_target_height === undefined ? "not recorded" : v.mowing.at_target_height ? "yes" : "no"}</td></tr>` : ""}
