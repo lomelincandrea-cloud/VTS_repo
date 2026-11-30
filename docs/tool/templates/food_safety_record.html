@@ -68,12 +68,13 @@
 <h3>Unusual color, odor, algae, or oil sheen</h3>
 {% if r.water.unusual %}<table class="t"><tr><th>Date</th><th>Answer</th><th>Note</th><th>Photo</th></tr>{% for w in r.water.unusual %}<tr><td>{{ w.date }}</td><td>{{ w.answer }}</td><td>{{ w.note }}</td><td>{{ w.photo }}</td></tr>{% endfor %}</table>
 {% else %}<p class="nodata">No data recorded</p>{% endif %}
-<h3>Jar comparison (outlet clearer than inlet)</h3>
-{% if r.water.jar %}<table class="t"><tr><th>Date</th><th>Outlet clearer</th><th>Photo</th></tr>{% for j in r.water.jar %}<tr><td>{{ j.date }}</td><td>{{ j.answer }}</td><td>{{ j.photo }}</td></tr>{% endfor %}</table>
+<h3>Jar comparison (is the outlet jar less murky/brown than the inlet jar?)</h3>
+{% if r.water.jar %}<table class="t"><tr><th>Date</th><th>Outlet less murky/brown</th><th>Photo</th></tr>{% for j in r.water.jar %}<tr><td>{{ j.date }}</td><td>{{ j.answer }}</td><td>{{ j.photo }}</td></tr>{% endfor %}</table>
 {% else %}<p class="nodata">No data recorded</p>{% endif %}
 <h3>Nitrate readings</h3>
+<p class="note">Test strips are a field check, not a measurement of removal. Laboratory results come from a sample taken by a qualified professional and analyzed by an ELAP-certified laboratory.</p>
 {% if r.water.nitrate %}<table class="t"><tr><th>Date</th><th>Point</th><th>Value</th><th>Evidence</th><th>Kit or instrument</th><th>Water flowing</th><th>Recorded by</th></tr>
-{% for n in r.water.nitrate %}<tr><td>{{ n.date }} {{ n.time }}</td><td>{{ n.point }}</td><td>{{ n.value }}<br><span class="small">{{ n.detail }}</span></td><td><span class="ev ev-{{ n.evidence|replace(' ','-') }}">{{ n.evidence }}</span><br><span class="small">{{ n.method }}</span></td><td>{{ n.kit }}</td><td>{{ n.flow }}</td><td>{{ n.role }}</td></tr>{% endfor %}</table>
+{% for n in r.water.nitrate %}<tr><td>{{ n.date }} {{ n.time }}</td><td>{{ n.point }}</td><td>{{ n.value }}<br><span class="small">{{ n.detail }}</span></td><td><span class="ev ev-{{ n.method|replace(' ','-') }}">{{ n.evidence }}</span></td><td>{{ n.kit }}</td><td>{{ n.flow }}</td><td>{{ n.role }}</td></tr>{% endfor %}</table>
 {% else %}<p class="nodata">No data recorded</p>{% endif %}
 <p class="conv">{{ r.water.conversion_note }}</p>
 
@@ -89,8 +90,8 @@
 {% else %}<p class="nodata">No data recorded</p>{% endif %}
 
 <h2>9. Photo log</h2>
-<table class="kv"><tr><td class="k">Photo points</td><td>{{ r.photos.points }}</td></tr></table>
-<table class="t"><tr><th>Date</th><th>Visit</th><th>All photo points</th><th>Photos</th></tr>
+<table class="kv"><tr><td class="k">Photo spots</td><td>{{ r.photos.points }}</td></tr></table>
+<table class="t"><tr><th>Date</th><th>Visit</th><th>Overview photos from all photo spots</th><th>Photos</th></tr>
 {% for p in r.photos.rows %}<tr><td>{{ p.date }}</td><td>{{ p.type }}</td><td>{{ p.all_points }}</td><td class="small">{{ p.photos|join(", ") or "No data recorded" }}</td></tr>{% endfor %}</table>
 
 <h2>10. Sign-off</h2>

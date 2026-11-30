@@ -55,3 +55,15 @@ Rule: if the site differs, the site changes. If the manual sources disagree amon
 | "Who does them" on the visit card (R8.5) | The plan has no assignee field; the card shows the planned crew size and hours, or "Crew and hours not set yet". | As described. |
 | Field Guide sections (R8.7) | Online: How to use (stop list, 7), Signs of problems (17), Parts of a system (11), Invasive plants (4 + watchlist 29), Look-alikes (5), Native plants (53), Wildlife (8; "How to recognize it" is "To be written with a biologist" in the workbook, shown as In progress), Icon key (codes), References. Coming soon: Plants to ask about (no entries in the workbook), Photos (no files yet). | As listed. |
 | Visit types in the sample data | Stored value "After storm" in `sample_data.json` and in the reports (report_model.py / .js). | Shown as "Post-storm" in the Tool; reports unchanged (they mirror the Python model). |
+
+## E. Batch B (R9, 2026-11-30): section B items closed in the manual sources
+
+| Item of section B | Now |
+|---|---|
+| Name of the whole F04 form | F04 Excel title "VISIT SHEET — <SYSTEM>"; the checklist block inside it is "INSPECTION CHECKLIST". File names unchanged (links). F01 description: "Visit Sheet (F04) with the inspection checklist". |
+| "How to use" sheet of F04 | Visit columns in words (Routine · Post-storm · Pre-storm) in the four F04 files, the Checklist_Items source ("Post-storm") and the appendix; the sheet explains the spring visit and the January review. |
+| Jar question | "Is the outlet jar less murky/brown than the inlet jar?" in F04, the Water Check action table, the steps and the flowcharts. |
+| Photo points | "Photo spots (number and where they are marked)" and "Overview photos taken from all photo spots" in F04, the appendix and Site_Params. Not an indicator. |
+| Sediment removal in F02 / F03 | Own conditional row in SB, TW, VD F02/F03 and in the 1.3 general table; WB F02/F03 "Sediment check" row at routine visits. |
+| Control structures task name | "Test and Clear Control Structures" for all systems (SB_T04, VD_T04 renamed; v1.0 names kept in Legacy_map). |
+| Indicators (section D) | `indicators.json` rebuilt from the 8-row 1.4 table. IDs kept by goal: IND-01, 02, 03, 04, 06, 07, 08, 09. IND-05 (laboratory) is now part of IND-04; IND-10 (photos) retired. `render_reports.py`: all checks pass. |

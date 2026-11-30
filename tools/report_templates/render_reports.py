@@ -15,6 +15,7 @@ HERE = Path(__file__).resolve().parent
 XLSX = HERE.parent / "manual_builder" / "data" / "VTS_manual_content.xlsx"
 FONTS = (HERE.parent / "manual_builder" / "fonts").resolve().as_uri()
 OUT = HERE / "output"
+REPORTED = {}   # report stem -> the indicator rows it printed
 
 
 def render(data_path, sites, history):
@@ -25,8 +26,8 @@ def render(data_path, sites, history):
     for sid in sites or [s["id"] for s in data["sites"]]:
         for name, fn in (("food_safety_record", lambda: RM.food_safety(data, indicators, items, sid, history)),
                          ("water_summary", lambda: RM.water_summary(data, indicators, items, sid))):
-            html = env.get_template(f"{name}.html").render(r=fn(), font_dir=FONTS)
-            stem = OUT / f"{sid}_{name}"
+            model = fn(); html = env.get_template(f"{name}.html").render(r=model, font_dir=FONTS)
+            stem = OUT / f"{sid}_{name}"; REPORTED[stem.name] = model.get("indicators", [])
             stem.with_suffix(".html").write_text(html, encoding="utf-8")
             HTML(string=html, base_url=str(HERE)).write_pdf(str(stem.with_suffix(".pdf")))
             made.append(stem)
@@ -48,10 +49,10 @@ def checks(data, indicators, made):
     except Exception as e:
         report(False, f"schema: {str(e)[:200]}")
     # check 5: indicator IDs exist in indicators.json and in TOP-07.S05
-    fw = {(r["Goal"], r["Indicator"]) for r in build_indicators.read_framework()}
+    fw = {(r["Goal"], r.get("What to check", r.get("Indicator"))) for r in build_indicators.read_framework()}
     ids = {i["id"] for i in indicators}
     report(all((i["goal"], i["indicator"]) in fw for i in indicators), "every indicator in indicators.json is a row of TOP-07.S05")
-    used = {m["indicator"] for m in data["measurements"]} | {f"IND-{k:02d}" for k in range(1, 11)}
+    used = {m["indicator"] for m in data["measurements"]} | {i["id"] for stem in made for i in REPORTED.get(stem.name, [])}
     report(used <= ids, f"every indicator ID used by the data and the reports exists ({len(used)} used)")
     for stem in made:
         html = stem.with_suffix(".html").read_text(encoding="utf-8")
@@ -62,6 +63,8 @@ def checks(data, indicators, made):
         n_notes = html.count("NO3 = NO3-N x 4.43")
         report(n_notes >= n_tables, f"{stem.name}: conversion note present ({n_notes}) for each nitrate table ({n_tables})")
         report(not re.search(r"%\s*removal|removal\s*\(%\)|percent removal", html, re.I), f"{stem.name}: no percent removal")
+        report(not re.search(r"\d\s*%\s*(of|\((?!estimate))", html), f"{stem.name}: indicators as counts, no percentages (plant cover estimates excepted)")
+        report("IND-05" not in html and "IND-10" not in html and "photo point" not in html.lower(), f"{stem.name}: no retired indicator (IND-05, IND-10) and no 'photo points'")
         if "water_summary" in stem.name:
             site = next(s for s in data["sites"] if stem.name.startswith(s["id"]))
             loc = site.get("location") or {}

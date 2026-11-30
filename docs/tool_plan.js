@@ -10,6 +10,8 @@ window.ToolPlan = (function () {
   const TYPES = Object.keys(MV);
   const VT = t => t === "After storm" ? "Post-storm" : t;   /* stored value "After storm" (older records) is shown as the manual's post-storm visit */
   const ON_SITE = ["Routine", "After storm", "Spring", "Pre-storm"];
+  /* nitrate methods as the Water Board reads them: a strip is a field check; only the laboratory measures */
+  const METH = {"test strip": "Field check (test strip)", "portable photometer": "Field check (photometer)", "laboratory": "Laboratory (sample by a qualified professional, elap-certified laboratory)", "visual": "Visual check"};
   const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   const BURROW_ITEMS = ["SB-CL-13", "SB-CL-18", "VD-CL-14", "TW-CL-12", "WB-CL-02", "WB-CL-07", "WB-CL-14"];
   const KITS = {
@@ -471,16 +473,16 @@ window.ToolPlan = (function () {
               ${i.go.length ? `<p class="l-src">Go to: ${i.go.map(taskLink).join(" · ")}</p>` : ""}` : ""}</div>`; }).join("")}` : (v.type === "January review" ? `<p class="l-src">Office review: no checklist.</p>` : "")}
         ${v.type === "Spring" ? `<fieldset class="t-req"><legend>Spring visit: water check <span class="l-chip r">Required items marked</span></legend>
           <div class="grid2"><div><p>Water flowing at the inlet?</p>${yn("flow_in", f.water.flow_in)}</div><div><p>Water flowing at the outlet?</p>${yn("flow_out", f.water.flow_out)}</div></div>
-          <p><b>Required.</b> Jar comparison: is the outlet jar clearer than the inlet jar?</p>${yn("jar", f.water.jar)}<label class="check"><input type="checkbox" name="jar_photo"${f.water.jar_photo ? " checked" : ""}> Photo of both jars side by side (required)</label>
+          <p><b>Required.</b> Jar comparison: is the outlet jar less murky/brown than the inlet jar?</p>${yn("jar", f.water.jar)}<label class="check"><input type="checkbox" name="jar_photo"${f.water.jar_photo ? " checked" : ""}> Photo of both jars side by side (required)</label>
           ${nitrate ? `<div class="f"><label>Kit or instrument</label><select name="kit">${Object.entries(KITS).map(([k, x]) => `<option value="${k}"${(f.water.kit || "strip-n") === k ? " selected" : ""}>${esc(x.name)} (${esc(x.range)})</option>`).join("")}</select></div>
-            <div class="grid2">${["in", "out"].map(pt => `<div class="panel"><p><b>Required.</b> Nitrate at the ${pt === "in" ? "inlet" : "outlet"}</p>
+            <div class="grid2">${["in", "out"].map(pt => `<div class="panel"><p><b>Required.</b> ${esc(METH[kit.method])}: nitrate at the ${pt === "in" ? "inlet" : "outlet"}</p>
               ${kit.blocks ? `<div class="f"><label>Closest color block</label><select name="${pt}_val"><option value=""></option>${kit.blocks.map(b => `<option${String(f.water[pt + "_val"]) === String(b) ? " selected" : ""}>${b}</option>`).join("")}</select></div>`
                            : `<div class="f"><label>Reading</label><input type="number" step="0.1" min="0" name="${pt}_val" value="${esc(f.water[pt + "_val"] ?? "")}"></div>`}
               <div class="f"><label>Unit, exactly as printed on the kit</label><input name="${pt}_unit" value="${esc(f.water[pt + "_unit"] || kit.unit)}"></div>
               <div class="f"><label>Time</label><input type="time" name="${pt}_time" value="${esc(f.water[pt + "_time"] || "")}"></div>
               <label class="check"><input type="checkbox" name="${pt}_photo"${f.water[pt + "_photo"] ? " checked" : ""}> Photo ${kit.blocks ? "of the strip next to its color scale" : "of the reading"} (required)</label></div>`).join("")}</div>
-            <p class="l-src">Method: ${esc(kit.method)}. Do not convert units in the field. NO3 = NO3-N × 4.43.</p>
-            <div class="f"><label>Laboratory pair this year (once a year)</label><select name="lab">${["", "sent", "not done this year"].map(o => `<option${f.water.lab === o ? " selected" : ""}>${o}</option>`).join("")}</select></div>` : `<p class="l-src">A sediment basin is not built to remove nitrate: flow and clarity only.</p>`}</fieldset>` : ""}
+            <p class="l-src">Method: ${esc(kit.method)}. Do not convert units in the field. NO3 = NO3-N × 4.43. A field check shows that nitrate removal is happening; it is not a measurement of removal.</p>
+            <div class="f"><label>Laboratory pair this year (once a year; sample by a qualified professional, elap-certified laboratory)</label><select name="lab">${["", "sent", "not done this year"].map(o => `<option${f.water.lab === o ? " selected" : ""}>${o}</option>`).join("")}</select></div>` : `<p class="l-src">Flow and clarity only. A sediment basin removes some nitrate, but its main job is to trap sediment.</p>`}</fieldset>` : ""}
         <fieldset><legend>Tasks of this visit (mark what was done)</legend>${v.tasks_planned.map(t => `<label class="check"><input type="checkbox" name="task" value="${esc(t)}"${v.tasks_done.includes(t) ? " checked" : ""}> ${t[0] === "+" ? `<span class="l-chip y">Extra</span> ${esc(t.slice(1))}` : taskLink(t)}</label>`).join("") || '<p class="l-src">No tasks planned.</p>'}</fieldset>
         ${mowTask ? `<fieldset><legend>Mowing record</legend><p class="l-src">Designated mowing areas: ${esc((s.params || {}).designated_mowing_areas || "not set in Site Conditions")}</p>
           <div class="f"><label>Areas mowed</label><input name="mow_areas" value="${esc((v.mowing?.areas || []).join("; "))}" placeholder="Berms, access paths, other"></div>
@@ -607,7 +609,7 @@ window.ToolPlan = (function () {
           <tr><th>Tasks performed</th><td>${(v.tasks_done || []).map(t => t[0] === "+" ? esc(t.slice(1)) : taskLink(t)).join("<br>") || NR}</td></tr>
           ${v.mowing ? `<tr><th>Mowing</th><td>${esc((v.mowing.areas || []).join("; ") || "areas not recorded")}; at target height: ${v.mowing.at_target_height === null || v.mowing.at_target_height === undefined ? "not recorded" : v.mowing.at_target_height ? "yes" : "no"}</td></tr>` : ""}
           <tr><th>Photos</th><td>${v.all_photo_points_taken ? `Overview photos taken (${(v.photos || []).length})` : v.all_photo_points_taken === false ? "Overview photos not taken" : NR}</td></tr></table>
-          ${ms.length ? `<div class="scroll"><table><thead><tr><th>Indicator</th><th>Point</th><th>Value as entered</th><th>Method</th><th></th></tr></thead><tbody>${ms.map(m => `<tr><td>${esc(m.indicator)} ${esc(m.parameter)}</td><td>${esc(m.point || "")}</td><td>${esc(m.value_as_entered)} ${esc(m.unit_as_entered || "")}</td><td>${esc(m.method)}${m.instrument_or_kit ? "<br><span class='l-src'>" + esc(m.instrument_or_kit.name || m.instrument_or_kit.laboratory || "") + "</span>" : ""}</td><td><button class="btn ghost sm no-print" type="button" data-mfix="${m.id}">Correct</button></td></tr>`).join("")}</tbody></table></div>` : `<p class="l-src">No measurements at this visit.</p>`}
+          ${ms.length ? `<div class="scroll"><table><thead><tr><th>Indicator</th><th>Point</th><th>Value as entered</th><th>Method</th><th></th></tr></thead><tbody>${ms.map(m => `<tr><td>${esc(m.indicator)} ${esc(m.parameter)}</td><td>${esc(m.point || "")}</td><td>${esc(m.value_as_entered)} ${esc(m.unit_as_entered || "")}</td><td>${esc(METH[m.method] || m.method)}${m.instrument_or_kit ? "<br><span class='l-src'>" + esc(m.instrument_or_kit.name || m.instrument_or_kit.laboratory || "") + "</span>" : ""}</td><td><button class="btn ghost sm no-print" type="button" data-mfix="${m.id}">Correct</button></td></tr>`).join("")}</tbody></table></div>` : `<p class="l-src">No measurements at this visit.</p>`}
           ${lab ? `<div class="panel"><b>Laboratory pair ${v.date.slice(0, 4)}:</b> ${esc(lab.status)}${lab.status !== "result received" && lab.status !== "not done this year" ? ` <button class="btn sm no-print" type="button" id="vLab">Add the laboratory results</button>` : ""}</div>` : ""}</section>
         <section class="f04-b"><h3>Crew, notes and sign-off</h3><table class="t-kv">
           <tr><th>Crew members</th><td>${show(v.crew_size)} ${fix("crew_size")}</td></tr><tr><th>Hours on site</th><td>${show(v.hours_on_site)} ${fix("hours_on_site")}</td></tr>
@@ -650,7 +652,7 @@ window.ToolPlan = (function () {
     q("#cF").onsubmit = e => { e.preventDefault(); const r = q("#cR").value.trim(); if (!r) return; q("#toolDlg").close(); done(q("#cV").value, r, q("#cC").value || null); };
   }
   function labDlg(s, v, lab) {
-    K().openDlg(`<h3>Laboratory results, ${v.date.slice(0, 4)}</h3><form id="lbF" class="stack"><p class="l-src">From the laboratory report. These are the performance check.</p>
+    K().openDlg(`<h3>Laboratory results, ${v.date.slice(0, 4)}</h3><form id="lbF" class="stack"><p class="l-src">From the laboratory report. Sample by a qualified professional, ELAP-certified laboratory. The results are shown as measured, not as compliance.</p>
       <div class="grid2"><div class="f"><label>Laboratory</label><input id="lbN" required></div><div class="f"><label>Report date</label><input type="date" id="lbD" required></div>
         <div class="f"><label>Nitrate, inlet</label><input type="number" step="0.01" id="lbI" required></div><div class="f"><label>Nitrate, outlet</label><input type="number" step="0.01" id="lbO" required></div>
         <div class="f"><label>Unit, as on the report</label><input id="lbU" value="mg/L NO3-N" required></div></div>

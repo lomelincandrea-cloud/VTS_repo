@@ -1,8 +1,9 @@
 """Build indicators.json from the Monitoring framework table (TOP-07.S05) of the manual workbook.
 
 One source: the indicators of the reports and the Tool dashboard are the rows of that table.
-IDs are kept stable: a row keeps its ID as long as its Goal + Indicator text matches indicators.json;
+IDs are kept stable: a row keeps its ID as long as its Goal matches indicators.json (or a goal renamed in the manual, see RENAMED);
 new rows get the next free ID; rows removed from the manual are reported, not silently dropped.
+Columns of the table (batch B, 2026-11-30): Goal | What to check | How | When | Recorded in. Counts, never percentages.
 
 Run:  python build_indicators.py
 """
@@ -14,6 +15,11 @@ HERE = Path(__file__).resolve().parent
 XLSX = HERE.parent / "manual_builder" / "data" / "VTS_manual_content.xlsx"
 OUT = HERE / "indicators.json"
 UNIT = [(r"\(%\)", "%"), (r"\(in\)", "in"), (r"\(mg/L\)", "mg/L"), (r"\(yes / no\)", "yes / no"), (r"\(class\)", "class")]
+# goals renamed in the manual (batch B): old goal -> new goal, so the row keeps its ID
+RENAMED = {"The water leaves cleaner": "The system reduces turbidity", "The system reduced turbidity": "The system reduces turbidity",
+           "Plants hold the soil and do their job": "Plants hold the soil", "Problems are fixed": "Problems get fixed",
+           "Water reaches the system and successfully moves through the entire system": "Water reaches the system and moves through all of it"}
+RETIRED = {"IND-05": "laboratory nitrate is now part of the nitrate row (IND-04)", "IND-10": "photo spots are defined in the task procedure, not an indicator"}
 
 
 def read_framework():
@@ -33,21 +39,21 @@ def read_framework():
 def main():
     rows = read_framework()
     old = json.loads(OUT.read_text(encoding="utf-8")) if OUT.exists() else []
-    by_text = {(i["goal"], i["indicator"]): i["id"] for i in old}
-    used = {i["id"] for i in old}
+    by_goal = {RENAMED.get(i["goal"], i["goal"]): i["id"] for i in old if i["id"] not in RETIRED}
+    used = {i["id"] for i in old} | set(RETIRED)
     nxt = max([int(i[4:]) for i in used] + [0]) + 1
     out = []
     for r in rows:
-        key = (r["Goal"], r["Indicator"])
-        iid = by_text.get(key)
+        what, how = r.get("What to check", r.get("Indicator")), r.get("How", r.get("Method"))
+        iid = by_goal.get(r["Goal"])
         if not iid:
             iid = f"IND-{nxt:02d}"; nxt += 1
-        unit = next((u for pat, u in UNIT if re.search(pat, r["Indicator"])), None)
-        out.append({"id": iid, "goal": r["Goal"], "indicator": r["Indicator"], "method": r["Method"],
+        unit = next((u for pat, u in UNIT if re.search(pat, what)), None)
+        out.append({"id": iid, "goal": r["Goal"], "indicator": what, "method": how,
                     "frequency": r["When"], "unit": unit, "recorded_in": r["Recorded in"]})
-    gone = [i for i in old if (i["goal"], i["indicator"]) not in {(o["goal"], o["indicator"]) for o in out}]
+    gone = [i for i in old if i["id"] not in {o["id"] for o in out}]
     for g in gone:
-        print(f"WARNING: {g['id']} is no longer in TOP-07.S05 ({g['indicator']}). Check sample_data.json and the templates.")
+        print(f"{g['id']} is no longer in TOP-07.S05" + (f": {RETIRED[g['id']]}." if g["id"] in RETIRED else f" ({g['indicator']}). Check sample_data.json and the templates."))
     OUT.write_text(json.dumps(out, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"{len(out)} indicators -> {OUT.name}")
 

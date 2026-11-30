@@ -5,12 +5,13 @@
 window.VTSReport = (function () {
   "use strict";
   const FACTOR = 4.43, NO_DATA = "No data recorded";
-  const EVIDENCE = {"test strip": "Field screening", "portable photometer": "Field measurement", "laboratory": "Laboratory", "visual": "Visual check"};
+  const EVIDENCE = {"test strip": "Field check (test strip)", "portable photometer": "Field check (photometer)", "laboratory": "Laboratory", "visual": "Visual check"};
+  const VTYPE = {"After storm": "Post-storm"}, vtype = t => VTYPE[t] || t;   /* stored value of older records -> the manual's name */
   const SYS_NAME = {SB: "Sediment basin", TW: "Treatment wetland", VD: "Vegetated ditch", WB: "Woodchip bioreactor"};
   const CONVERSION_NOTE = "Nitrate as NO3 and nitrate-nitrogen as NO3-N are the same measurement in two units. NO3 = NO3-N x 4.43. " +
     "Values are shown as mg/L as NO3-N, with the NO3 equivalent in brackets.";
   const STATUS = {met: "Meets target", not_met: "Below target", target_not_set: "Target not set", no_data: NO_DATA,
-    not_due: "Not due yet", not_rated: "Field check only", not_applicable: "Does not apply"};
+    not_due: "Not due yet", not_rated: "Field check only", not_applicable: "Does not apply", measured: "Laboratory result (measured)"};
   const [BLUE, YELLOW, GREEN, RED, MUTED, LINE] = ["#03467E", "#F6B800", "#2F8F4E", "#B4361F", "#5B6E83", "#DBE5EF"];
 
   /* ---------- Python-compatible helpers ---------- */
@@ -94,6 +95,16 @@ window.VTSReport = (function () {
         flow: yesno(m.flow_present), time: m.sample_time || NO_DATA, role: m.recorded_by_role || NO_DATA, photo: get(m, "photo")};
     });
   }
+  /* field checks of nitrate as a simple list: one line per visit and method; never a difference or a removal */
+  function fieldChecks(R, ms) {
+    const groups = new Map();
+    ms.forEach(m => { const k = m.visit + "|" + m.method; if (!groups.has(k)) groups.set(k, {vid: m.visit, method: m.method, pts: {}}); groups.get(k).pts[m.point] = m; });
+    return [...groups.values()].sort((a, b) => cmp(R.vid[a.vid].date, R.vid[b.vid].date) || cmp(a.method, b.method)).map(g => {
+      const txt = pt => has(g.pts, pt) ? nitrateDisplay(g.pts[pt]).text : NO_DATA;
+      return {date: R.vid[g.vid].date, method: g.method, evidence: EVIDENCE[g.method], inlet: txt("inlet"), outlet: txt("outlet"),
+        photos: ["inlet", "outlet"].filter(pt => has(g.pts, pt) && truthy(get(g.pts[pt], "photo"))).map(pt => g.pts[pt].photo)};
+    });
+  }
   function comparisons(R, ms) {
     const out = [], groups = new Map();
     ms.forEach(m => { const key = m.visit + "\u0000" + m.method; if (!groups.has(key)) groups.set(key, {vid: m.visit, method: m.method, pts: {}}); groups.get(key).pts[String(get(m, "point"))] = m; });
@@ -169,13 +180,13 @@ window.VTSReport = (function () {
       source_line: "Generated from the Visit Sheets, Site History and Corrective Maintenance Log of this site."};
   }
   function labBlock(R, year) {
-    const labs = R.meas({ind: "IND-05", par: "nitrate", year, method: "laboratory"}), turb = R.meas({ind: "IND-05", par: "turbidity", year, method: "laboratory"});
+    const labs = R.meas({par: "nitrate", year, method: "laboratory"}), turb = R.meas({par: "turbidity", year, method: "laboratory"});
     const status = R.d.laboratory_samples.find(l => l.site === R.site.id && l.year === year) || null;
     const tgt = get(R.site.params, "nitrate_removal_target"), comps = comparisons(R, labs);
     let verdict;
-    if (!labs.length) verdict = "No laboratory result recorded this year";
+    if (!labs.length) verdict = "No laboratory result yet";
     else if (!truthy(tgt)) verdict = "Target not set";
-    else if (comps.length) verdict = comps[comps.length - 1].diff_n >= tgt.min_difference ? "Inside the target" : "Outside the target";
+    else if (comps.length) verdict = comps[comps.length - 1].diff_n >= tgt.min_difference ? "Measured; inside the design target of the site" : "Measured; outside the design target of the site";
     else verdict = "No inlet and outlet pair from the same visit";
     return {rows: nitrateRows(R, labs), comparisons: comps, verdict, target: truthy(tgt) ? tgt.text : "Target not set",
       turbidity: turb.map(m => ({date: R.mdate(m), point: m.point, value: `${m.value_as_entered} ${m.unit_as_entered}`, kit: kitText(m)})),
@@ -186,7 +197,7 @@ window.VTSReport = (function () {
     const pts = get(R.site.params, "photo_points") || {}, rows = [];
     R.visits.forEach(v => {
       if (v.type === "January review") return;
-      rows.push({date: v.date, type: v.type, photos: (v.photos || []).map(p => p.id),
+      rows.push({date: v.date, type: vtype(v.type), photos: (v.photos || []).map(p => p.id),
         all_points: ["Routine", "After storm", "Pre-storm"].includes(v.type) ? "required, " + yesno(get(v, "all_photo_points_taken")) : yesno(get(v, "all_photo_points_taken"))});
     });
     return {points: truthy(pts) ? `${get(pts, "count", NO_DATA)} (${get(pts, "where", NO_DATA)})` : NO_DATA, rows};
@@ -209,7 +220,7 @@ window.VTSReport = (function () {
     const findings = R.obs(o => o.answer === "abnormal" && structSecs.includes(R.item_sec(o.item)) && preIds.has(o.visit));
     const fIds = new Set(findings.map(f => f.id));
     const fixedBefore = cor.filter(c => fIds.has(get(c, "observation")) && c.status === "resolved" && truthy(get(c, "resolved_date")) && c.resolved_date < `${R.year}-10-01`);
-    const jar = R.meas({ind: "IND-03", year: R.year}), nitr = R.meas({par: "nitrate", year: R.year});
+    const jar = R.meas({ind: "IND-03", par: "jar_outlet_clearer", year: R.year}), nitr = R.meas({par: "nitrate", year: R.year});
     const measIds = new Set(R.meas_all.map(m => m.id)), corIds = new Set(R.cor_all.map(c => c.id));
     const revisions = data.revisions.filter(r => includeHistory && (has(R.vid, r.record_id) || measIds.has(r.record_id) || corIds.has(r.record_id)) && R.in_period(r.when.slice(0, 10)))
       .map(r => ({...r, when_text: r.when.slice(0, 16).replace("T", " ")}));
@@ -241,11 +252,12 @@ window.VTSReport = (function () {
         notes: R.visits.filter(v => truthy(get(v, "notes"))).map(v => ({date: v.date, note: v.notes}))},
       corrective: cor,
       photos: photoLog(R),
-      signoff: R.visits.map(v => ({date: v.date, type: v.type, initials: get(v.sign_off || {}, "initials", NO_DATA), signed: get(v.sign_off || {}, "date", NO_DATA)})),
+      signoff: R.visits.map(v => ({date: v.date, type: vtype(v.type), initials: get(v.sign_off || {}, "initials", NO_DATA), signed: get(v.sign_off || {}, "date", NO_DATA)})),
       history: revisions, include_history: includeHistory};
   }
 
   /* ---------- Report 2: Water Quality and Maintenance Summary ---------- */
+  const LABTXT = 'Laboratory: sample by a qualified professional, ELAP-certified laboratory. Field check (test strip): a range, not a result', SBTXT = "Not measured (a sediment basin's main job is to trap sediment)";
   function waterSummary(data, indicators, items, siteId, years = 3) {
     const R = Records(data, indicators, items, siteId), s = R.site, p = s.params, Y = R.year;
     const yrs = Array.from({length: years}, (_, i) => Y - years + 1 + i);
@@ -258,27 +270,24 @@ window.VTSReport = (function () {
     const pct = ms => pyRound(100 * ms.filter(m => m.value_as_entered === "yes").length / ms.length);
     const joinOr = (arr, sep) => or(arr.join(sep), NO_DATA);
 
-    const w = R.meas({ind: "IND-01", year: Y});
-    add("IND-01", "Water at the inlet and no shortcuts at every visit", w.length ? `${pct(w)} % of ${w.length} visits` : NO_DATA,
+    const w = R.meas({ind: "IND-01", year: Y}), yes = ms => ms.filter(m => m.value_as_entered === "yes").length;
+    add("IND-01", "Water at the inlet and no shortcuts at every visit", w.length ? `Water reached the system at ${yes(w)} of ${w.length} visits` : NO_DATA,
       w.length ? R.mdate(w[w.length - 1]) : NO_DATA, "Visual check at each visit",
-      joinOr(yrs.filter(y => R.meas({ind: "IND-01", year: y}).length).map(y => `${y}: ${pct(R.meas({ind: "IND-01", year: y}))} %`), " · "),
+      joinOr(yrs.filter(y => R.meas({ind: "IND-01", year: y}).length).map(y => `${y}: ${yes(R.meas({ind: "IND-01", year: y}))} of ${R.meas({ind: "IND-01", year: y}).length}`), " · "),
       w.length ? met(w.every(m => m.value_as_entered === "yes")) : "no_data");
     const sed = R.meas({ind: "IND-02", year: Y}), cl = get(p, "cleanout_level_sediment");
     add("IND-02", truthy(cl) ? `Below the cleanout level (${cl.value} ${cl.unit})` : "Target not set",
       joinOr(sed.map(m => `${m.point}: ${m.value_as_entered} ${m.unit_as_entered}`), "; "), sed.length ? R.mdate(sed[0]) : NO_DATA, "Marked rod at the reference points",
       joinOr(yrs.filter(y => R.meas({ind: "IND-02", year: y}).length).map(y => `${y}: max ${pyFloat(Math.max(...R.meas({ind: "IND-02", year: y}).map(m => parseFloat(m.value_as_entered))))} in`), " · "),
       !truthy(cl) ? "target_not_set" : !sed.length ? "no_data" : met(sed.every(m => parseFloat(m.value_as_entered) < cl.value)));
-    const jar = R.meas({ind: "IND-03"}), jarY = jar.find(m => R.mdate(m).slice(0, 4) === String(Y));
-    add("IND-03", "Outlet jar clearer (yes)", jarY ? jarY.value_as_entered : NO_DATA, jarY ? R.mdate(jarY) : NO_DATA, "Jars side by side, photographed",
+    const jar = R.meas({ind: "IND-03", par: "jar_outlet_clearer"}), jarY = jar.find(m => R.mdate(m).slice(0, 4) === String(Y));
+    add("IND-03", "Outlet jar less murky/brown (yes)", jarY ? jarY.value_as_entered : NO_DATA, jarY ? R.mdate(jarY) : NO_DATA, "Jars side by side, photographed",
       joinOr(jar.map(m => `${R.mdate(m).slice(0, 4)}: ${m.value_as_entered}`), " · "), jarY ? met(jarY.value_as_entered === "yes") : "no_data");
-    const fs = R.meas({ind: "IND-04", par: "nitrate", year: Y}), fc = comparisons(R, fs);
-    add("IND-04", "Lower at the outlet (field check only)", or(fc.map(c => `${c.evidence}: ${c.text}`).join("; "), s.type !== "SB" ? NO_DATA : "Not measured (a sediment basin is not built to remove nitrate)"),
-      fs.length ? R.mdate(fs[0]) : NO_DATA, joinOr([...new Set(fs.map(m => EVIDENCE[m.method] + " (" + m.method + ")"))].sort(), "; "), "see field checks chart",
-      s.type === "SB" ? "not_applicable" : fc.length ? "not_rated" : "no_data");
-    add("IND-05", lab.target, !lab.comparisons.length ? lab.verdict : `${lab.comparisons[lab.comparisons.length - 1].text}. ${lab.verdict}`,
-      lab.rows.length ? lab.rows[0].date : NO_DATA, "Laboratory",
-      joinOr(yrs.flatMap(y => comparisons(R, R.meas({ind: "IND-05", par: "nitrate", year: y, method: "laboratory"})).map(c => `${y}: ${c.text.split(" (")[0]}`)), " · "),
-      s.type === "SB" ? "not_applicable" : ({"Inside the target": "met", "Outside the target": "not_met", "Target not set": "target_not_set"}[lab.verdict] || "no_data"));
+    const fs = R.meas({par: "nitrate", year: Y}).filter(m => m.method !== "laboratory"), fc = fieldChecks(R, fs), lc = lab.comparisons;
+    add("IND-04", lab.target, s.type === "SB" ? SBTXT : lc.length ? `Laboratory (measured): ${lc[lc.length - 1].text}` : "No laboratory result yet",
+      lab.rows.length ? lab.rows[0].date : NO_DATA, LABTXT,
+      joinOr(yrs.flatMap(y => comparisons(R, R.meas({par: "nitrate", year: y, method: "laboratory"})).map(c => `${y}: ${c.text.split(" (")[0]}`)), " · "),
+      s.type === "SB" ? "not_applicable" : lc.length ? "measured" : fc.length ? "not_rated" : "no_data");
     const veg = {}; R.meas({ind: "IND-06", year: Y}).forEach(m => { veg[m.parameter] = m; }); const vt = get(p, "vegetation_cover_target"), hasVeg = Object.keys(veg).length > 0;
     add("IND-06", truthy(vt) ? `Cover at least ${vt.min_percent} %` : "Target not set",
       hasVeg ? `${veg.vegetation_cover.value_as_entered} % cover (estimate); ${veg.invasive_species_count.value_as_entered} invasive species` : NO_DATA,
@@ -294,24 +303,15 @@ window.VTSReport = (function () {
     const back = [...new Set(R.obs(o => o.answer === "abnormal").filter(o => prevItems.has(o.item)).map(o => o.item))].sort();
     add("IND-08", "Target not set", `${opened} opened, ${closed} closed; came back from ${Y - 1}: ${back.join(", ") || "none"}`, R.end, "Corrective Maintenance Log", NO_DATA, "target_not_set");
     const done = planned.filter(x => R.visits.some(v => v.date === x.date)).length;
-    add("IND-09", "All planned visits done", planned.length ? `${pyRound(100 * done / planned.length)} % (${done} of ${planned.length})` : NO_DATA, R.end, "Annual Plan against the Site History", NO_DATA,
+    add("IND-09", "All planned visits done", planned.length ? `${done} of ${planned.length} planned visits done` : NO_DATA, R.end, "Annual Plan compared with the Site History", NO_DATA,
       planned.length ? met(done === planned.length) : "no_data");
-    const req = onSite.filter(v => ["Routine", "After storm", "Pre-storm"].includes(v.type));
-    add("IND-10", "Photos from all photo points at every Routine, After storm and Pre-storm visit",
-      req.length ? `${req.filter(v => truthy(get(v, "all_photo_points_taken"))).length} of ${req.length} visits` : NO_DATA, req.length ? req[req.length - 1].date : NO_DATA, "Photo points", NO_DATA,
-      req.length ? met(req.every(v => truthy(get(v, "all_photo_points_taken")))) : "no_data");
 
     /* charts: laboratory and field checks are separate charts; every method its own series; points only */
     const inYrs = m => yrs.includes(parseInt(R.mdate(m).slice(0, 4), 10));
     const labSeries = [];
     [["inlet", "circle", BLUE], ["outlet", "ring", BLUE]].forEach(([pt, shape, col]) => {
-      const pts = R.meas({ind: "IND-05", par: "nitrate", method: "laboratory"}).filter(m => m.point === pt && inYrs(m)).map(m => ({x_label: R.mdate(m), y: nitrateDisplay(m).n_value}));
+      const pts = R.meas({par: "nitrate", method: "laboratory"}).filter(m => m.point === pt && inYrs(m)).map(m => ({x_label: R.mdate(m), y: nitrateDisplay(m).n_value}));
       if (pts.length) labSeries.push({label: `Laboratory, ${pt}`, color: pt === "inlet" ? col : "#6FA8DC", shape, points: pts});
-    });
-    const fieldSeries = [];
-    [["test strip", "inlet", YELLOW, "bar"], ["test strip", "outlet", "#C99700", "bar"], ["portable photometer", "inlet", GREEN, "diamond"], ["portable photometer", "outlet", "#7CC49A", "diamond"]].forEach(([meth, pt, col, shape]) => {
-      const pts = R.meas({par: "nitrate", method: meth}).filter(m => m.point === pt && inYrs(m)).map(m => { const nd = nitrateDisplay(m); return meth === "test strip" ? {x_label: R.mdate(m), y_low: nd.n_low, y_high: nd.n_high} : {x_label: R.mdate(m), y: nd.n_value}; });
-      if (pts.length) fieldSeries.push({label: `${meth.charAt(0).toUpperCase() + meth.slice(1)}, ${pt}`, color: col, shape, points: pts});
     });
     const sedSeries = [];
     [["circle", BLUE], ["square", GREEN], ["diamond", "#C99700"], ["ring", RED]].forEach(([shape, col], k) => {
@@ -322,7 +322,7 @@ window.VTSReport = (function () {
     if (truthy(get(p, "warning_level_sediment"))) hl.push([p.warning_level_sediment.value, "Warning level", "#E39B0B"]);
 
     const byType = {}; let hours = 0, hoursMissing = 0;
-    R.visits.forEach(v => { byType[v.type] = (byType[v.type] || 0) + 1; if (get(v, "hours_crew_total") !== null) hours += v.hours_crew_total; else hoursMissing += 1; });
+    R.visits.forEach(v => { byType[vtype(v.type)] = (byType[vtype(v.type)] || 0) + 1; if (get(v, "hours_crew_total") !== null) hours += v.hours_crew_total; else hoursMissing += 1; });
     hours += cor.reduce((a, c) => a + (get(c, "hours") || 0), 0);
     const rain = new Map();
     R.visits.forEach(v => { const r = get(v, "last_rain"); if (truthy(r) && get(r, "amount_in", 0) >= 0.5 && !rain.has(r.date)) rain.set(r.date, {date: r.date, amount: r.amount_in, checks: []}); });
@@ -339,9 +339,8 @@ window.VTSReport = (function () {
         huc12: truthy(get(s, "huc12")) ? `${s.huc12.name} (${s.huc12.code})` : NO_DATA, owner: shareOwner ? s.project_owner : null},
       plain: {visits: R.visits.length, planned: planned.length, done, lab: lab.verdict, open: cor.filter(c => c.status === "open" || c.status === "escalated").length,
         jar: rows[2].result, nitrate_applies: s.type !== "SB"},
-      indicators: rows, lab, field: {rows: nitrateRows(R, fs), comparisons: fc},
+      indicators: rows, lab, field: {rows: nitrateRows(R, fs), checks: fc},
       charts: {lab: chartPoints(labSeries, "Laboratory nitrate by spring visit", "mg/L NO3-N"),
-        field: chartPoints(fieldSeries, "Field checks of nitrate by spring visit", "mg/L NO3-N"),
         sediment: chartPoints(sedSeries, "Sediment depth by reference point", "inches", hl)},
       maintenance: {by_type: Object.entries(byType).sort((a, b) => cmp(a[0], b[0])), hours: parseFloat(fixed(hours, 1)), hours_missing: hoursMissing, corrective: cor.length,
         cost: "No data recorded (labor rates and material prices are not recorded)"},

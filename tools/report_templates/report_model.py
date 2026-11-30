@@ -3,11 +3,15 @@
 All rules live here, so the templates only print. The Tool (Part 4) must apply the same rules.
 Rules (COWORK 2026-11-19, Part 3):
 - Every nitrate value carries its method, kit or instrument and range, date, flow, and role.
-- Evidence levels: test strip = Field screening; portable photometer = Field measurement; laboratory = Laboratory.
+- Evidence levels: test strip = Field check (test strip); portable photometer = Field check (photometer); laboratory = Laboratory.
+- A test strip is a field check, not a measurement accepted under the Ag Order MRP (Central Coast Water Board). Field checks are never
+  compared inlet vs outlet or shown as removal. Only laboratory results (sample by a qualified professional, ELAP-certified laboratory)
+  show inlet vs outlet, as "measured", never as compliance.
 - Display unit: mg/L as NO3-N, NO3 equivalent in brackets. NO3 = NO3-N x 4.43. Values as entered are never changed.
 - A strip result is the closest color block. It is shown as the span between the neighbouring blocks, with no decimals.
 - Inlet minus outlet only between the SAME method at the SAME visit, labelled a rough comparison. Never a % removal.
-- No laboratory result for the year -> "No laboratory result recorded this year". Strips never stand in for it.
+- No laboratory result for the year -> "No laboratory result yet". Strips never stand in for it.
+- Indicators are the 8 rows of the 1.4 table (IND-05 and IND-10 retired in R9). Counts, never percentages.
 - Anything not recorded prints "No data recorded".
 - Only closed visits count. A visit still being filled in (draft) is not a record yet.
 - Indicator status comes only from the target written for it (see STATUS); no target -> "Target not set".
@@ -21,12 +25,13 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 FACTOR = 4.43
 NO_DATA = "No data recorded"
-EVIDENCE = {"test strip": "Field screening", "portable photometer": "Field measurement", "laboratory": "Laboratory", "visual": "Visual check"}
+EVIDENCE = {"test strip": "Field check (test strip)", "portable photometer": "Field check (photometer)", "laboratory": "Laboratory", "visual": "Visual check"}
+VTYPE = {"After storm": "Post-storm"}   # stored value of older records -> the manual's name
 SYS_NAME = {"SB": "Sediment basin", "TW": "Treatment wetland", "VD": "Vegetated ditch", "WB": "Woodchip bioreactor"}
 CONVERSION_NOTE = ("Nitrate as NO3 and nitrate-nitrogen as NO3-N are the same measurement in two units. NO3 = NO3-N x 4.43. "
                    "Values are shown as mg/L as NO3-N, with the NO3 equivalent in brackets.")
 STATUS = {"met": "Meets target", "not_met": "Below target", "target_not_set": "Target not set", "no_data": NO_DATA,
-          "not_due": "Not due yet", "not_rated": "Field check only", "not_applicable": "Does not apply"}
+          "not_due": "Not due yet", "not_rated": "Field check only", "not_applicable": "Does not apply", "measured": "Laboratory result (measured)"}
 BLUE, YELLOW, GREEN, RED, MUTED, LINE = "#03467E", "#F6B800", "#2F8F4E", "#B4361F", "#5B6E83", "#DBE5EF"
 
 
@@ -133,6 +138,18 @@ def nitrate_rows(R, ms):
     return rows
 
 
+def field_checks(R, ms):
+    """Field checks of nitrate as a simple list: one line per visit and method. Never a difference or a removal."""
+    groups = defaultdict(dict)
+    for m in ms: groups[(m["visit"], m["method"])][m.get("point")] = m
+    out = []
+    for (vid, method), pts in sorted(groups.items(), key=lambda k: (R.vid[k[0][0]]["date"], k[0][1])):
+        txt = lambda pt: nitrate_display(pts[pt])["text"] if pt in pts else NO_DATA
+        out.append({"date": R.vid[vid]["date"], "method": method, "evidence": EVIDENCE[method], "inlet": txt("inlet"), "outlet": txt("outlet"),
+                    "photos": [pts[pt]["photo"] for pt in ("inlet", "outlet") if pt in pts and pts[pt].get("photo")]})
+    return out
+
+
 def comparisons(R, ms):
     """Inlet minus outlet, only between the same method at the same visit."""
     out = []
@@ -210,17 +227,17 @@ def header(R, report):
 
 
 def lab_block(R, year):
-    labs = R.meas(ind="IND-05", par="nitrate", year=year, method="laboratory")
-    turb = R.meas(ind="IND-05", par="turbidity", year=year, method="laboratory")
+    labs = R.meas(par="nitrate", year=year, method="laboratory")
+    turb = R.meas(par="turbidity", year=year, method="laboratory")
     status = next((l for l in R.d["laboratory_samples"] if l["site"] == R.site["id"] and l["year"] == year), None)
     tgt = R.site["params"].get("nitrate_removal_target")
     comps = comparisons(R, labs)
     if not labs:
-        verdict = "No laboratory result recorded this year"
+        verdict = "No laboratory result yet"
     elif not tgt:
         verdict = "Target not set"
     elif comps:
-        verdict = "Inside the target" if comps[-1]["diff_n"] >= tgt["min_difference"] else "Outside the target"
+        verdict = "Measured; inside the design target of the site" if comps[-1]["diff_n"] >= tgt["min_difference"] else "Measured; outside the design target of the site"
     else:
         verdict = "No inlet and outlet pair from the same visit"
     return {"rows": nitrate_rows(R, labs), "comparisons": comps, "verdict": verdict, "target": tgt["text"] if tgt else "Target not set",
@@ -237,7 +254,7 @@ def photo_log(R):
     rows = []
     for v in R.visits:
         if v["type"] in ("January review",): continue
-        rows.append({"date": v["date"], "type": v["type"], "photos": [p["id"] for p in v.get("photos", [])],
+        rows.append({"date": v["date"], "type": VTYPE.get(v["type"], v["type"]), "photos": [p["id"] for p in v.get("photos", [])],
                      "all_points": "required, " + yesno(v.get("all_photo_points_taken")) if v["type"] in ("Routine", "After storm", "Pre-storm") else yesno(v.get("all_photo_points_taken"))})
     return {"points": f'{pts.get("count", NO_DATA)} ({pts.get("where", NO_DATA)})' if pts else NO_DATA, "rows": rows}
 
@@ -259,7 +276,7 @@ def food_safety(data, indicators, items, site_id, include_history=False):
     pre = [v for v in R.visits if v["type"] == "Pre-storm"]
     findings = R.obs(lambda o: o["answer"] == "abnormal" and R.item_sec(o["item"]) in struct_secs and o["visit"] in {v["id"] for v in pre})
     fixed_before = [c for c in cor if c.get("observation") in {f["id"] for f in findings} and c["status"] == "resolved" and c.get("resolved_date") and c["resolved_date"] < f"{R.year}-10-01"]
-    jar = R.meas(ind="IND-03", year=R.year)
+    jar = R.meas(ind="IND-03", par="jar_outlet_clearer", year=R.year)
     nitr = R.meas(par="nitrate", year=R.year)
     revisions = [{**r, "when_text": r["when"][:16].replace("T", " ")} for r in data["revisions"] if include_history and (r["record_id"] in R.vid or r["record_id"] in {m["id"] for m in R.meas_all}
                  or r["record_id"] in {c["id"] for c in R.cor_all}) and R.in_period(r["when"][:10])]
@@ -292,7 +309,7 @@ def food_safety(data, indicators, items, site_id, include_history=False):
                   "notes": [{"date": v["date"], "note": v["notes"]} for v in R.visits if v.get("notes")]},
         "corrective": cor,
         "photos": photo_log(R),
-        "signoff": [{"date": v["date"], "type": v["type"], "initials": (v.get("sign_off") or {}).get("initials", NO_DATA), "signed": (v.get("sign_off") or {}).get("date", NO_DATA)} for v in R.visits],
+        "signoff": [{"date": v["date"], "type": VTYPE.get(v["type"], v["type"]), "initials": (v.get("sign_off") or {}).get("initials", NO_DATA), "signed": (v.get("sign_off") or {}).get("date", NO_DATA)} for v in R.visits],
         "history": revisions, "include_history": include_history,
     }
 
@@ -314,26 +331,26 @@ def water_summary(data, indicators, items, site_id, years=3):
     met = lambda ok: "met" if ok else "not_met"
 
     w = R.meas(ind="IND-01", year=Y)
-    add("IND-01", "Water at the inlet and no shortcuts at every visit", f'{round(100 * sum(m["value_as_entered"] == "yes" for m in w) / len(w))} % of {len(w)} visits' if w else NO_DATA,
+    yes = lambda ms: sum(m["value_as_entered"] == "yes" for m in ms)
+    add("IND-01", "Water at the inlet and no shortcuts at every visit", f'Water reached the system at {yes(w)} of {len(w)} visits' if w else NO_DATA,
         R.mdate(w[-1]) if w else NO_DATA, "Visual check at each visit",
-        " · ".join(f'{y}: {round(100 * sum(m["value_as_entered"] == "yes" for m in R.meas(ind="IND-01", year=y)) / len(R.meas(ind="IND-01", year=y)))} %' for y in yrs if R.meas(ind="IND-01", year=y)) or NO_DATA,
+        " · ".join(f'{y}: {yes(R.meas(ind="IND-01", year=y))} of {len(R.meas(ind="IND-01", year=y))}' for y in yrs if R.meas(ind="IND-01", year=y)) or NO_DATA,
         met(all(m["value_as_entered"] == "yes" for m in w)) if w else "no_data")
     sed = R.meas(ind="IND-02", year=Y); cl = p.get("cleanout_level_sediment")
     add("IND-02", f'Below the cleanout level ({cl["value"]} {cl["unit"]})' if cl else "Target not set",
         "; ".join(f'{m["point"]}: {m["value_as_entered"]} {m["unit_as_entered"]}' for m in sed) or NO_DATA, R.mdate(sed[0]) if sed else NO_DATA, "Marked rod at the reference points",
         " · ".join(f'{y}: max {max(float(m["value_as_entered"]) for m in R.meas(ind="IND-02", year=y))} in' for y in yrs if R.meas(ind="IND-02", year=y)) or NO_DATA,
         "target_not_set" if not cl else "no_data" if not sed else met(all(float(m["value_as_entered"]) < cl["value"] for m in sed)))
-    jar = R.meas(ind="IND-03")
-    add("IND-03", "Outlet jar clearer (yes)", next((m["value_as_entered"] for m in jar if R.mdate(m)[:4] == str(Y)), NO_DATA),
+    jar = R.meas(ind="IND-03", par="jar_outlet_clearer")
+    add("IND-03", "Outlet jar less murky/brown (yes)", next((m["value_as_entered"] for m in jar if R.mdate(m)[:4] == str(Y)), NO_DATA),
         next((R.mdate(m) for m in jar if R.mdate(m)[:4] == str(Y)), NO_DATA), "Jars side by side, photographed", " · ".join(f'{R.mdate(m)[:4]}: {m["value_as_entered"]}' for m in jar) or NO_DATA,
         next((met(m["value_as_entered"] == "yes") for m in jar if R.mdate(m)[:4] == str(Y)), "no_data"))
-    fs = R.meas(ind="IND-04", par="nitrate", year=Y); fc = comparisons(R, fs)
-    add("IND-04", "Lower at the outlet (field check only)", "; ".join(f'{c["evidence"]}: {c["text"]}' for c in fc) or (NO_DATA if s["type"] != "SB" else "Not measured (a sediment basin is not built to remove nitrate)"),
-        R.mdate(fs[0]) if fs else NO_DATA, "; ".join(sorted({EVIDENCE[m["method"]] + " (" + m["method"] + ")" for m in fs})) or NO_DATA, "see field checks chart",
-        "not_applicable" if s["type"] == "SB" else "not_rated" if fc else "no_data")
-    add("IND-05", lab["target"], lab["verdict"] if not lab["comparisons"] else f'{lab["comparisons"][-1]["text"]}. {lab["verdict"]}',
-        lab["rows"][0]["date"] if lab["rows"] else NO_DATA, "Laboratory", " · ".join(f'{y}: {c["text"].split(" (")[0]}' for y in yrs for c in comparisons(R, R.meas(ind="IND-05", par="nitrate", year=y, method="laboratory"))) or NO_DATA,
-        "not_applicable" if s["type"] == "SB" else {"Inside the target": "met", "Outside the target": "not_met", "Target not set": "target_not_set"}.get(lab["verdict"], "no_data"))
+    fs = [m for m in R.meas(par="nitrate", year=Y) if m["method"] != "laboratory"]; fc = field_checks(R, fs)
+    lc = lab["comparisons"]
+    add("IND-04", lab["target"], "Not measured (a sediment basin's main job is to trap sediment)" if s["type"] == "SB" else f'Laboratory (measured): {lc[-1]["text"]}' if lc else "No laboratory result yet",
+        lab["rows"][0]["date"] if lab["rows"] else NO_DATA, 'Laboratory: sample by a qualified professional, ELAP-certified laboratory. Field check (test strip): a range, not a result',
+        " · ".join(f'{y}: {c["text"].split(" (")[0]}' for y in yrs for c in comparisons(R, R.meas(par="nitrate", year=y, method="laboratory"))) or NO_DATA,
+        "not_applicable" if s["type"] == "SB" else "measured" if lc else "not_rated" if fc else "no_data")
     veg = {m["parameter"]: m for m in R.meas(ind="IND-06", year=Y)}; vt = p.get("vegetation_cover_target")
     add("IND-06", f'Cover at least {vt["min_percent"]} %' if vt else "Target not set",
         (f'{veg["vegetation_cover"]["value_as_entered"]} % cover (estimate); {veg["invasive_species_count"]["value_as_entered"]} invasive species' if veg else NO_DATA),
@@ -349,26 +366,14 @@ def water_summary(data, indicators, items, site_id, years=3):
     back = sorted({o["item"] for o in R.obs(lambda o: o["answer"] == "abnormal") if o["item"] in prev_items})
     add("IND-08", "Target not set", f'{opened} opened, {closed} closed; came back from {Y-1}: {", ".join(back) or "none"}', R.end, "Corrective Maintenance Log", NO_DATA, "target_not_set")
     done = sum(1 for x in planned if any(v["date"] == x["date"] for v in R.visits))
-    add("IND-09", "All planned visits done", f'{round(100 * done / len(planned))} % ({done} of {len(planned)})' if planned else NO_DATA, R.end, "Annual Plan against the Site History", NO_DATA,
+    add("IND-09", "All planned visits done", f'{done} of {len(planned)} planned visits done' if planned else NO_DATA, R.end, "Annual Plan compared with the Site History", NO_DATA,
         met(done == len(planned)) if planned else "no_data")
-    req = [v for v in on_site if v["type"] in ("Routine", "After storm", "Pre-storm")]
-    add("IND-10", "Photos from all photo points at every Routine, After storm and Pre-storm visit",
-        f'{sum(1 for v in req if v.get("all_photo_points_taken"))} of {len(req)} visits' if req else NO_DATA, req[-1]["date"] if req else NO_DATA, "Photo points", NO_DATA,
-        met(all(v.get("all_photo_points_taken") for v in req)) if req else "no_data")
 
     # charts: laboratory and field checks are separate charts; every method its own series; points only
     lab_series = []
     for pt, shape, col in (("inlet", "circle", BLUE), ("outlet", "ring", BLUE)):
-        pts = [{"x_label": R.mdate(m), "y": nitrate_display(m)["n_value"]} for m in R.meas(ind="IND-05", par="nitrate", method="laboratory") if m["point"] == pt and int(R.mdate(m)[:4]) in yrs]
+        pts = [{"x_label": R.mdate(m), "y": nitrate_display(m)["n_value"]} for m in R.meas(par="nitrate", method="laboratory") if m["point"] == pt and int(R.mdate(m)[:4]) in yrs]
         if pts: lab_series.append({"label": f"Laboratory, {pt}", "color": col if pt == "inlet" else "#6FA8DC", "shape": shape, "points": pts})
-    field_series = []
-    for meth, pt, col, shape in (("test strip", "inlet", YELLOW, "bar"), ("test strip", "outlet", "#C99700", "bar"), ("portable photometer", "inlet", GREEN, "diamond"), ("portable photometer", "outlet", "#7CC49A", "diamond")):
-        pts = []
-        for m in R.meas(par="nitrate", method=meth):
-            if m["point"] != pt or int(R.mdate(m)[:4]) not in yrs: continue
-            nd = nitrate_display(m)
-            pts.append({"x_label": R.mdate(m), "y_low": nd["n_low"], "y_high": nd["n_high"]} if meth == "test strip" else {"x_label": R.mdate(m), "y": nd["n_value"]})
-        if pts: field_series.append({"label": f"{meth.capitalize()}, {pt}", "color": col, "shape": shape, "points": pts})
     sed_series = []
     for k, (shape, col) in enumerate((("circle", BLUE), ("square", GREEN), ("diamond", "#C99700"), ("ring", RED))):
         pt = f"RP{k+1}"; pts = [{"x_label": R.mdate(m), "y": float(m["value_as_entered"])} for m in R.meas(ind="IND-02") if m["point"] == pt and int(R.mdate(m)[:4]) in yrs]
@@ -378,7 +383,7 @@ def water_summary(data, indicators, items, site_id, years=3):
 
     by_type = defaultdict(int); hours = 0.0; hours_missing = 0
     for v in R.visits:
-        by_type[v["type"]] += 1
+        by_type[VTYPE.get(v["type"], v["type"])] += 1
         if v.get("hours_crew_total") is not None: hours += v["hours_crew_total"]
         else: hours_missing += 1
     hours += sum(c.get("hours") or 0 for c in cor)
@@ -397,9 +402,8 @@ def water_summary(data, indicators, items, site_id, years=3):
                     "huc12": f'{s["huc12"]["name"]} ({s["huc12"]["code"]})' if s.get("huc12") else NO_DATA, "owner": s["project_owner"] if share_owner else None},
         "plain": {"visits": len(R.visits), "planned": len(planned), "done": done, "lab": lab["verdict"], "open": sum(1 for c in cor if c["status"] in ("open", "escalated")),
                   "jar": rows[2]["result"], "nitrate_applies": s["type"] != "SB"},
-        "indicators": rows, "lab": lab, "field": {"rows": nitrate_rows(R, fs), "comparisons": fc},
+        "indicators": rows, "lab": lab, "field": {"rows": nitrate_rows(R, fs), "checks": fc},
         "charts": {"lab": chart_points(lab_series, "Laboratory nitrate by spring visit", "mg/L NO3-N"),
-                   "field": chart_points(field_series, "Field checks of nitrate by spring visit", "mg/L NO3-N"),
                    "sediment": chart_points(sed_series, "Sediment depth by reference point", "inches", hl)},
         "maintenance": {"by_type": sorted(by_type.items()), "hours": round(hours, 1), "hours_missing": hours_missing, "corrective": len(cor),
                         "cost": "No data recorded (labor rates and material prices are not recorded)"},

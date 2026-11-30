@@ -7,9 +7,10 @@ window.ToolDash = (function () {
   const St = window.VTSStore, K = () => window.ToolKit, RM = () => window.VTSReport;
   const esc = s => K().esc(s), q = (s, r) => K().q(s, r), qa = (s, r) => K().qa(s, r);
   const NUNJUCKS = "https://cdnjs.cloudflare.com/ajax/libs/nunjucks/3.2.4/nunjucks.min.js";
-  const SHORT = {"IND-01": "Water flow", "IND-02": "Sediment", "IND-03": "Jar test", "IND-04": "Nitrate, field", "IND-05": "Nitrate, laboratory",
-    "IND-06": "Plant cover", "IND-07": "Repairs before Oct 1", "IND-08": "Problems fixed", "IND-09": "Visits as planned", "IND-10": "Photo points"};
-  const MARK = {met: ["✓", "g"], not_met: ["✕", "r"], not_due: ["…", "y"], target_not_set: ["○", ""], no_data: ["–", "n"], not_rated: ["◇", "b"], not_applicable: ["n/a", "n"]};
+  /* short column names for the matrix; every card and tooltip shows the goal of the 1.4 table (indicators.json) */
+  const SHORT = {"IND-01": "Water flow", "IND-02": "Sediment", "IND-03": "Turbidity (jars)", "IND-04": "Nitrate", "IND-06": "Plant cover",
+    "IND-07": "Structures", "IND-08": "Problems fixed", "IND-09": "Visits as planned"};
+  const MARK = {met: ["✓", "g"], not_met: ["✕", "r"], not_due: ["…", "y"], target_not_set: ["○", ""], no_data: ["–", "n"], not_rated: ["◇", "b"], not_applicable: ["n/a", "n"], measured: ["▲", "b"]};
   const filt = {site: "", type: "", year: null};
   let indicators = null, env = null, dmap = null, sel = null;
 
@@ -35,7 +36,7 @@ window.ToolDash = (function () {
     const p = period(filt.year), one = filt.site && models.length === 1 ? models[0] : null;
     K().view().innerHTML = `
       <div class="l-row"><h2 style="margin:0">Dashboard and reports</h2></div>
-      <p class="t-intro">This is the monitoring of your systems. Each indicator compares what the crews recorded with the target set for that system. Start with the map, open a system for its details, and print a report when someone asks for one.</p>
+      <p class="t-intro">This is the monitoring of your systems: one indicator for each goal of the Monitoring and Records table of the manual, counted from what the crews recorded and compared with the target set for that system. Start with the map, open a system for its details, and print a report when someone asks for one.</p>
       <div class="d-filters panel">
         <label class="l-lab">VTS <select id="dSite"><option value="">All my VTS (${all.length})</option>${all.map(s => `<option value="${s.id}"${s.id === filt.site ? " selected" : ""}>${esc(s.name)}${s.status === "decommissioned" ? " (decommissioned)" : ""}</option>`).join("")}</select></label>
         <label class="l-lab">System type <select id="dType"${filt.site ? " disabled" : ""}><option value="">All types</option>${Object.entries(K().NAME).map(([k, n]) => `<option value="${k}"${k === filt.type ? " selected" : ""}>${n}</option>`).join("")}</select></label>
@@ -72,7 +73,7 @@ window.ToolDash = (function () {
     if (!m) return "";
     const {s, w} = m, lv = K().lastVisit(s.id), nv = K().nextPlanned(s.id), [sy, , txt] = worst(w);
     return `<div class="l-row"><span class="sdot" style="background:${K().COLOR[s.type]}"></span><b>${esc(s.name)}</b></div><p class="l-src">${esc(K().NAME[s.type])} · ${sy} ${esc(txt)}</p>
-      <ul class="d-syms">${w.indicators.map(i => { const [mk, c] = MARK[i.status]; return `<li><span class="d-dot d-${c || "o"}" aria-hidden="true">${mk}</span><span>${esc(SHORT[i.id])}<span class="vh">: ${esc(i.status_text)}</span></span></li>`; }).join("")}</ul>
+      <ul class="d-syms">${w.indicators.map(i => { const [mk, c] = MARK[i.status]; return `<li title="${esc(i.goal)}"><span class="d-dot d-${c || "o"}" aria-hidden="true">${mk}</span><span>${esc(SHORT[i.id] || i.id)}<span class="vh">: ${esc(i.status_text)}</span></span></li>`; }).join("")}</ul>
       <table class="t-kv"><tr><th>Last visit</th><td>${lv ? esc(lv.date + " · " + lv.type) : "None yet"}</td></tr><tr><th>Next visit</th><td>${nv ? esc(nv.date + " · " + nv.type) : "Not planned"}</td></tr></table>
       <a class="btn" href="#tool/vts/${s.id}/history">Open Site History</a>`;
   }
@@ -104,11 +105,11 @@ window.ToolDash = (function () {
   const num = t => { const m = String(t || "").match(/-?\d+(?:\.\d+)?/); return m ? +m[0] : null; };
   const yearsOf = t => [...String(t || "").matchAll(/(\d{4}): (?:max )?(-?\d+(?:\.\d+)?)/g)].map(m => [m[1], +m[2]]);
   const W = "var(--water)", G = "#D3DDD3", INK = "#12261A";
-  function ring(pct, sub, label) {
-    const r = 40, C = 2 * Math.PI * r, f = Math.max(0, Math.min(100, pct)) / 100;
+  function ring(a, b, sub, label) {
+    const r = 40, C = 2 * Math.PI * r, f = b ? Math.max(0, Math.min(1, a / b)) : 0;
     return `<svg viewBox="0 0 120 120" class="d-svg d-ring" role="img" aria-label="${esc(label)}"><circle cx="60" cy="60" r="${r}" fill="none" stroke="${G}" stroke-width="12"/>
       <circle cx="60" cy="60" r="${r}" fill="none" stroke="${W}" stroke-width="12" stroke-dasharray="${(C * f).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 60 60)" stroke-linecap="butt"/>
-      <line x1="60" y1="8" x2="60" y2="26" stroke="${INK}" stroke-width="2"/><text x="60" y="64" text-anchor="middle" font-size="22" font-weight="700" fill="${INK}">${Math.round(pct)}%</text>
+      <line x1="60" y1="8" x2="60" y2="26" stroke="${INK}" stroke-width="2"/><text x="60" y="64" text-anchor="middle" font-size="20" font-weight="700" fill="${INK}">${a} of ${b}</text>
       <text x="60" y="82" text-anchor="middle" font-size="10" fill="#44574B">${esc(sub)}</text></svg>`;
   }
   function gauges(rps, warn, clean, unit) {
@@ -122,7 +123,7 @@ window.ToolDash = (function () {
   }
   function inout(a, b, unit, note) {
     const max = Math.max(a, b) * 1.15 || 1, L = 200, x0 = 60, bar = (v, yy, lab, col) => `<text x="0" y="${yy + 15}" font-size="12" fill="${INK}">${lab}</text><rect x="${x0}" y="${yy}" width="${(v / max * L).toFixed(1)}" height="22" fill="${col}"/><text x="${x0 + v / max * L + 6}" y="${yy + 15}" font-size="12" font-weight="700" fill="${INK}">${v}</text>`;
-    return `<svg viewBox="0 0 320 80" class="d-svg" role="img" aria-label="Nitrate ${unit}: inlet ${a}, outlet ${b}, ${(a - b).toFixed(1)} lower at the outlet${note ? " (" + note + ")" : ""}">
+    return `<svg viewBox="0 0 320 80" class="d-svg" role="img" aria-label="Nitrate ${unit}, ${note}: inlet ${a}, outlet ${b}">
       ${bar(a, 6, "Inlet", "#8B5E3C")}${bar(b, 40, "Outlet", "#3FA3B8")}</svg>`;
   }
   function cover(pct, target, inv) {
@@ -140,7 +141,7 @@ window.ToolDash = (function () {
   function jars(ans) {
     const jar = (x, col, lab) => `<path d="M${x} 24 h30 v6 q6 4 6 12 v34 q0 6 -6 6 h-30 q-6 0 -6 -6 v-34 q0 -8 6 -12z" fill="${col}" stroke="${INK}" stroke-width="2"/><text x="${x + 15}" y="100" text-anchor="middle" font-size="11" fill="${INK}">${lab}</text>`;
     const yes = /^yes/i.test(ans);
-    return `<svg viewBox="0 0 160 108" class="d-svg" role="img" aria-label="Jar test: outlet clearer than inlet: ${esc(ans)}">${jar(24, "#A9825A", "Inlet")}${jar(96, yes ? "#CFEAF2" : "#B99470", "Outlet")}</svg>`;
+    return `<svg viewBox="0 0 160 108" class="d-svg" role="img" aria-label="Jar test: outlet jar less murky/brown than the inlet jar: ${esc(ans)}">${jar(24, "#A9825A", "Inlet")}${jar(96, yes ? "#CFEAF2" : "#B99470", "Outlet")}</svg>`;
   }
   function spark(pts, unit) {
     if (pts.length < 2) return "";
@@ -148,18 +149,22 @@ window.ToolDash = (function () {
     return `<svg viewBox="0 0 200 62" class="d-spark" role="img" aria-label="Last values: ${pts.map(p => `${p[0]} ${p[1]}${unit}`).join(", ")}"><polyline points="${pts.map((p, i) => `${X(i)},${Y(p[1])}`).join(" ")}" fill="none" stroke="${W}" stroke-width="2"/>
       ${pts.map((p, i) => `<circle cx="${X(i)}" cy="${Y(p[1])}" r="3" fill="${W}"/><text x="${X(i)}" y="${Y(p[1]) - 6}" text-anchor="middle" font-size="9" fill="${INK}">${p[1]}</text><text x="${X(i)}" y="60" text-anchor="middle" font-size="9" fill="#44574B">${p[0]}</text>`).join("")}</svg>`;
   }
+  /* field checks of nitrate (test strips): a simple list, never a comparison or a removal */
+  function fieldList(w) {
+    const fc = (w.field && w.field.checks) || [];
+    return fc.length ? `<table class="d-fc"><caption>Field checks (test strip): a range, not a result</caption><thead><tr><th>Date</th><th>Inlet</th><th>Outlet</th><th>Photo</th></tr></thead>
+      <tbody>${fc.map(c => `<tr><td>${esc(c.date)}${c.method !== "test strip" ? `<br><span class="l-src">${esc(c.evidence)}</span>` : ""}</td><td>${esc(c.inlet)}</td><td>${esc(c.outlet)}</td><td>${c.photos.length ? esc(c.photos.join(", ")) : "none"}</td></tr>`).join("")}</tbody></table>` : "";
+  }
   function chartOf(i, s, w) {
     const r = i.result || "", nd = /^No data|^Not measured|^No laboratory/i.test(r);
     if (["no_data", "not_applicable"].includes(i.status) && nd) return "";
     switch (i.id) {
-      case "IND-01": case "IND-09": { const v = num(r); return v === null ? "" : ring(v, i.id === "IND-01" ? "of visits" : "planned done", `${SHORT[i.id]}: ${r}. Target: ${i.target}`); }
-      case "IND-10": { const m = r.match(/(\d+) of (\d+)/); return m ? ring(+m[1] / +m[2] * 100, `${m[1]} of ${m[2]} visits`, `${SHORT[i.id]}: ${r}`) : ""; }
+      case "IND-01": { const m = r.match(/at (\d+) of (\d+) visits/); return m ? ring(+m[1], +m[2], "visits with water", `${i.goal}: ${r}. Target: ${i.target}`) : ""; }
+      case "IND-09": { const m = r.match(/(\d+) of (\d+) planned/); return m ? ring(+m[1], +m[2], "planned visits done", `${i.goal}: ${r}. Target: ${i.target}`) : ""; }
       case "IND-02": { const rps = [...r.matchAll(/(RP\d+): (\d+(?:\.\d+)?) (\w+)/g)].map(m => [m[1], +m[2], m[3]]); const p = s.params || {};
         return rps.length ? gauges(rps, p.warning_level_sediment && p.warning_level_sediment.value, p.cleanout_level_sediment && p.cleanout_level_sediment.value, rps[0][2]) : ""; }
-      case "IND-05": { const rows = (w.lab && w.lab.rows) || [], a = rows.filter(x => x.point === "inlet").pop(), b = rows.filter(x => x.point === "outlet").pop();
-        return a && b ? inout(num(a.value), num(b.value), "mg/L NO3-N", "laboratory") : ""; }
-      case "IND-04": { const rows = (w.field && w.field.rows) || [], blk = x => num((String(x.detail).match(/block: ([\d.]+)/) || [])[1] ?? x.value), a = rows.filter(x => x.point === "inlet").pop(), b = rows.filter(x => x.point === "outlet").pop();
-        return a && b ? inout(blk(a), blk(b), "mg/L NO3-N", "field check only, closest colour blocks") : ""; }
+      case "IND-04": { const rows = (w.lab && w.lab.rows) || [], a = rows.filter(x => x.point === "inlet").pop(), b = rows.filter(x => x.point === "outlet").pop();
+        return a && b && i.status === "measured" ? inout(num(a.value), num(b.value), "mg/L NO3-N", "measured by a laboratory") : ""; }
       case "IND-06": { const v = num(r), inv = num((r.match(/(\d+) invasive/) || [])[1]) || 0, t = num(i.target); return v === null ? "" : cover(v, t, inv); }
       case "IND-07": { const m = r.match(/(\d+) findings?; (\d+) repaired/); return m ? pair(+m[1], +m[2], "found", "fixed by Oct 1") : ""; }
       case "IND-08": { const m = r.match(/(\d+) opened, (\d+) closed/); return m ? pair(+m[1], +m[2], "opened", "closed") : ""; }
@@ -173,19 +178,21 @@ window.ToolDash = (function () {
     return `<section class="stack" id="dCharts" aria-labelledby="dChartsT"><h3 id="dChartsT" style="margin:0">Indicators of ${esc(s.name)}</h3>
       <p class="l-src">Each chart is drawn only from what the crews recorded (sample data), with its target as a line or mark. Where there is no value or no target, the card says so instead of drawing.</p>
       <div class="d-ccards">${w.indicators.map(i => { const c = chartOf(i, s, w), tr = yearsOf(i.trend);
-        return `<article class="d-ccard d-c-${i.status}"><header><span class="d-id">${esc(i.id)}</span><h4>${esc(SHORT[i.id])}</h4>${chip(i.status)}</header>
+        return `<article class="d-ccard d-c-${i.status}"><header><span class="d-id">${esc(i.id)}</span><h4>${esc(i.goal)}</h4>${chip(i.status)}</header>
           ${c || `<p class="d-nochart">${esc(i.result || RM().NO_DATA)}</p>`}
           ${c ? `<p class="d-res2">${esc(i.result)}</p>` : ""}<p class="l-src">Target: ${esc(i.target)}</p>
-          ${i.id === "IND-04" && c ? `<p class="l-src"><b>Field check only.</b> Test strips give a range, not a value.</p>` : ""}${spark(tr, i.id === "IND-02" ? " in" : "")}</article>`; }).join("")}</div></section>`;
+          ${i.id === "IND-04" && i.status === "measured" ? `<p class="l-src">Sample by a qualified professional, ELAP-certified laboratory. Shown as measured, not as compliance.</p>` : ""}
+          ${i.id === "IND-04" ? fieldList(w) : ""}${i.id === "IND-01" || i.id === "IND-09" ? "" : spark(tr, i.id === "IND-02" ? " in" : "")}</article>`; }).join("")}</div></section>`;
   }
   const legend = () => `<p class="d-legend">${Object.keys(MARK).map(k => chip(k)).join(" ")}</p>`;
 
   function rollup(models) {
     return `<div class="panel stack"><h3 style="margin:0">All indicators at a glance</h3>
-        <p class="t-intro">One row per system, one column per indicator. A ✓ means it meets its target; tap a row to see why.</p>
-        <div class="scroll"><table class="d-mx"><thead><tr><th>VTS</th>${models[0].w.indicators.map(i => `<th title="${esc(i.indicator)}"><span>${esc(i.id)}</span>${esc(SHORT[i.id])}</th>`).join("")}</tr></thead>
+        <p class="t-intro">One row per system, one column per goal of the monitoring table. A ✓ means it meets its target; ▲ means a laboratory result was measured; tap a row to see why.</p>
+        <div class="scroll"><table class="d-mx"><thead><tr><th>VTS</th>${models[0].w.indicators.map(i => `<th title="${esc(i.goal)}"><span>${esc(i.id)}</span>${esc(SHORT[i.id] || i.id)}</th>`).join("")}</tr></thead>
         <tbody>${models.map(({s, w}) => `<tr><th><a href="#tool/dashboard/${s.id}"><span class="sdot" style="background:${s.status === "decommissioned" ? "#9AA7B5" : K().COLOR[s.type]}"></span>${esc(s.name)}</a></th>
           ${w.indicators.map(i => { const [m, c] = MARK[i.status]; return `<td><span class="d-dot d-${c || "o"}" title="${esc(i.id + ": " + i.status_text + ". " + i.result)}">${m}</span></td>`; }).join("")}</tr>`).join("")}</tbody></table></div>
+        <ul class="d-goals">${models[0].w.indicators.map(i => `<li><b>${esc(i.id)}</b> ${esc(i.goal)}</li>`).join("")}</ul>
         ${legend()}</div>`;
   }
 
@@ -193,12 +200,12 @@ window.ToolDash = (function () {
     const c = w.charts;
     return `<div class="panel stack"><div class="l-row"><span class="sdot" style="background:${K().COLOR[s.type]}"></span><h3 style="margin:0">${esc(s.name)}</h3><span class="l-src">${esc(K().NAME[s.type])}</span><span class="l-sp"></span>
         <a href="#tool/vts/${s.id}">Card</a><a href="#tool/vts/${s.id}/history/${filt.year}">Site History</a><a href="#tool/plan/${s.id}/${filt.year}">Annual plan</a></div>
-        <p>${w.plain.visits} visits recorded; ${w.plain.done} of the ${w.plain.planned} planned visits done so far. Outlet jar clearer at the spring visit: ${esc(w.plain.jar)}.
-        ${w.plain.nitrate_applies ? `Laboratory check of nitrate: ${esc(w.plain.lab)}.` : "A sediment basin is not built to remove nitrate; nitrate is not measured."} ${w.plain.open} repair(s) open or with the supervisor.</p>
+        <p>${w.plain.visits} visits recorded; ${w.plain.done} of the ${w.plain.planned} planned visits done so far. Outlet jar less murky/brown than the inlet jar at the spring visit: ${esc(w.plain.jar)}.
+        ${w.plain.nitrate_applies ? `Laboratory check of nitrate: ${esc(w.plain.lab)}.` : "A sediment basin's main job is to trap sediment; nitrate is not measured."} ${w.plain.open} repair(s) open or with the supervisor.</p>
         ${legend()}</div>
-      <div class="panel stack"><h3 style="margin:0">Report charts</h3><p class="l-src">The charts of the Water Summary. Each point is one measurement on its date. Points are not joined. Laboratory and field checks are separate charts.</p>
-        <div class="d-charts">${[["lab", "Laboratory nitrate, mg/L NO3-N"], ["field", "Field checks of nitrate (strip spans, photometer points)"], ["sediment", "Sediment depth by reference point, with warning and cleanout levels"]]
-          .map(([k, t]) => `<figure class="d-chart">${c[k] || '<p class="muted">No data recorded</p>'}<figcaption>${esc(t)}</figcaption></figure>`).join("")}</div>
+      <div class="panel stack"><h3 style="margin:0">Report charts</h3><p class="l-src">The charts of the Water Summary. Each point is one measurement on its date. Points are not joined. Field checks of nitrate are a list on the nitrate card, not a chart.</p>
+        <div class="d-charts">${[["lab", "Laboratory nitrate, mg/L NO3-N, as measured", "No laboratory result yet"], ["sediment", "Sediment depth by reference point, with warning and cleanout levels", "No data recorded"]]
+          .map(([k, t, none]) => `<figure class="d-chart">${c[k] || `<p class="muted">${none}</p>`}<figcaption>${esc(t)}</figcaption></figure>`).join("")}</div>
         <p class="l-src">${esc(w.conversion_note)}</p></div>`;
   }
 
