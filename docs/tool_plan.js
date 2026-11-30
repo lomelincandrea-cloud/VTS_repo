@@ -410,7 +410,7 @@ window.ToolPlan = (function () {
     const all = L.checklist.filter(i => i.sys === sys), secs = [...new Set(all.map(i => i.sec))];
     return secs.flatMap(sc => all.filter(i => i.sec === sc)).map((i, k) => ({...i, n: k + 1}));
   }
-  const chkTypeOf = v => v.type === "Spring" ? "Routine" : v.type;   /* the F04 marks items R / A / P; the spring visit uses the routine items */
+  const chkTypeOf = v => v.type === "Spring" ? "Routine" : VT(v.type);   /* F04 columns Routine / Post-storm / Pre-storm; the spring visit uses the routine items */
   const itemsFor = (s, v) => v.type === "January review" ? [] : f04Items(s.type).filter(i => i.vis.includes(chkTypeOf(v)));
   function siteConditions(s) {
     const p = s.params || {}, rows = ((L.siteParams || {})[s.type] || []).map(f => {
