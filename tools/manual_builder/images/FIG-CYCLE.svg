@@ -18,7 +18,8 @@
 <text x="524.9" y="486.3" font-family="Public Sans, DejaVu Sans, Arial, sans-serif" font-size="20" font-weight="800" fill="#0C447C" text-anchor="start">3. Look and recognize</text>
 <text x="524.9" y="508.3" font-family="Public Sans, DejaVu Sans, Arial, sans-serif" font-size="14" font-weight="600" fill="#185FA5" text-anchor="start">Every visit</text>
 <text x="524.9" y="538.3" font-family="Public Sans, DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="400" fill="#0C447C" text-anchor="start">→ Inspection checklist</text>
-<text x="524.9" y="560.3" font-family="Public Sans, DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="400" fill="#0C447C" text-anchor="start">→ Field Guide</text>
+<rect x="520.9" y="544.3" width="214" height="22" rx="11" fill="#E3F1D8" stroke="#4E7F2E" stroke-width="1.2"/>
+<text x="530.9" y="560.3" font-family="Public Sans, DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="700" fill="#3B6322" text-anchor="start">+ Field Guide (complement)</text>
 <rect x="217.1" y="456.3" width="272" height="136" rx="12" fill="#FAEEDA" stroke="#854F0B" stroke-width="1.4"/>
 <text x="231.1" y="486.3" font-family="Public Sans, DejaVu Sans, Arial, sans-serif" font-size="20" font-weight="800" fill="#633806" text-anchor="start">4. Fix</text>
 <text x="231.1" y="508.3" font-family="Public Sans, DejaVu Sans, Arial, sans-serif" font-size="14" font-weight="600" fill="#854F0B" text-anchor="start">Quick fix or scheduled repair</text>

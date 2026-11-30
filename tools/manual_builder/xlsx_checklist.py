@@ -10,25 +10,25 @@ BOX, OFF = "\u2610", "\u2612"           # ☐ ☒
 def spring_rows(nitrate):
     """Required records of the spring visit (water check). nitrate=False for systems with flow and clarity only (SB)."""
     rows = [("Water flowing at the inlet / at the outlet (yes / no)", False),
-            ("Jar comparison: one photo of both jars side by side. Is the outlet jar clearer than the inlet jar? (yes / no)", True)]
+            ("Jar comparison: one photo of both jars side by side. Is the outlet jar less murky/brown than the inlet jar? (yes / no)", True)]
     if nitrate:
         rows += [("Nitrate strip, inlet: reading (closest color block), unit as printed on the kit, method; photo with the color scale", True),
                  ("Nitrate strip, outlet: reading (closest color block), unit as printed on the kit, method; photo with the color scale", True),
-                 ("Laboratory pair this year (once a year): sent / not done this year; time of each sample", False)]
+                 ("Laboratory pair this year (once a year; sample by a qualified professional, ELAP-certified laboratory): sent / not done this year; time of each sample", False)]
     return rows
 CLOSING = ["Every abnormal finding is recorded and photographed", "The supervisor has been notified", "Follow-up task(s) chosen (write the task codes in Notes)",
-           "Overview photos taken from all photo points (Routine, Post-storm and Pre-storm visits; required)"]
+           "Overview photos taken from all photo spots (Routine, Post-storm and Pre-storm visits; required)"]
 def write_checklist_xlsx(system, items, sys_name, sys_color, tasks, site_params, path, blue="03467E", spring=None):
     wb = Workbook(); ws = wb.active; ws.title = "Checklist"; ws.sheet_view.showGridLines = False
     thin = Side(style="thin", color="C4D3E2"); B = Border(left=thin, right=thin, top=thin, bottom=thin)
     fill = lambda c: PatternFill("solid", fgColor=c)
     FN, FH = "Calibri", "Arial Narrow"
-    widths = [4.5, 54, 5.5, 5.5, 5.5, 4, 4, 4, 60, 18, 7, 22]
+    widths = [4.5, 54, 5.5, 5.5, 5.5, 8.5, 9.5, 9.5, 60, 18, 7, 22]
     for i, w in enumerate(widths, 1): ws.column_dimensions[get_column_letter(i)].width = w
     # banda y título
     ws.merge_cells("A1:C1"); ws["A1"] = f"FORM {system}_F04"; ws["A1"].font = Font(name=FH, bold=True, size=10, color="FFFFFF"); ws["A1"].fill = fill(sys_color.lstrip("#")); ws["A1"].alignment = Alignment(horizontal="center", vertical="center")
     ws.row_dimensions[1].height = 18
-    ws.merge_cells("A2:L2"); ws["A2"] = f"INSPECTION CHECKLIST — {sys_name.upper()}"; ws["A2"].font = Font(name=FH, bold=True, size=20, color=blue); ws.row_dimensions[2].height = 30
+    ws.merge_cells("A2:L2"); ws["A2"] = f"VISIT SHEET — {sys_name.upper()}"; ws["A2"].font = Font(name=FH, bold=True, size=20, color=blue); ws.row_dimensions[2].height = 30
     for c in range(1, 13): ws.cell(row=2, column=c).border = Border(bottom=Side(style="thick", color=blue))
     ws.row_dimensions[3].height = 6
     # encabezado (tres filas de pares clave / valor)
@@ -52,8 +52,11 @@ def write_checklist_xlsx(system, items, sys_name, sys_color, tasks, site_params,
             ws.merge_cells(start_row=rr, start_column=3, end_row=rr, end_column=12); ws.cell(row=rr, column=1).font = Font(name=FH, bold=True, color=blue, size=10); ws.cell(row=rr, column=1).fill = fill("E6F0F9")
             for c in range(1, 13): ws.cell(row=rr, column=c).border = B
         HR = 9 + len(site_params) + 1
+    # the checklist block inside the Visit Sheet
+    ws.merge_cells(start_row=HR, start_column=1, end_row=HR, end_column=12); ws.cell(row=HR, column=1, value="INSPECTION CHECKLIST")
+    ws.cell(row=HR, column=1).font = Font(name=FH, bold=True, size=12, color=blue); ws.row_dimensions[HR].height = 20; HR += 1
     # encabezado de tabla
-    heads = ["#", "Item", "OK", "Abn.", "N/A", "R", "A", "P", "If abnormal", "Go to task", "Photo", "Notes"]
+    heads = ["#", "Item", "OK", "Abn.", "N/A", "Routine", "Post-storm", "Pre-storm", "If abnormal", "Go to task", "Photo", "Notes"]
     for c, h in enumerate(heads, 1):
         cell = ws.cell(row=HR, column=c, value=h); cell.font = Font(name=FH, bold=True, size=10, color="FFFFFF"); cell.fill = fill(blue); cell.border = B
         cell.alignment = Alignment(horizontal="left" if c in (2, 9, 10, 12) else "center", vertical="center")
@@ -70,9 +73,9 @@ def write_checklist_xlsx(system, items, sys_name, sys_color, tasks, site_params,
         look = it["look"] + (f"\nNormal: {it['normal']}" if it["normal"] else "")
         ws.cell(row=r, column=2).value = CellRichText(TextBlock(InlineFont(rFont=FN, b=True, sz=10), it["question"]), "\n", TextBlock(InlineFont(rFont=FN, sz=8.5, color="566A7F"), look))
         for c in (3, 4, 5): ws.cell(row=r, column=c, value=BOX)
-        for c, (code, v) in zip((6, 7, 8), (("R", "Routine"), ("A", "After storm"), ("P", "Pre-storm"))):
+        for c, v in zip((6, 7, 8), ("Routine", "Post-storm", "Pre-storm")):
             cell = ws.cell(row=r, column=c)
-            if v in it["visits"]: cell.value = code; cell.fill = fill(blue); cell.font = Font(name=FH, bold=True, color="FFFFFF", size=10)
+            if v in it["visits"]: cell.value = "\u25cf"; cell.fill = fill(blue); cell.font = Font(name=FH, bold=True, color="FFFFFF", size=10)
             else: cell.value = "·"; cell.font = Font(color="B9C8D8")
         ws.cell(row=r, column=9, value=it["abnormal"]); ws.cell(row=r, column=10, value=", ".join(it["go"])); ws.cell(row=r, column=11, value=BOX if it["photo"] else "")
         for c in range(1, 13):
@@ -113,7 +116,7 @@ def write_checklist_xlsx(system, items, sys_name, sys_color, tasks, site_params,
         for c in range(1, 13): ws.cell(row=r, column=c).border = B
         r += 1
     ws.merge_cells(start_row=r + 1, start_column=1, end_row=r + 1, end_column=12)
-    ws.cell(row=r + 1, column=1, value="Visit: R = Routine · A = Post-storm · P = Pre-storm (August). Observe and document; do only the small actions listed.").font = Font(name=FN, italic=True, size=8.5, color="566A7F")
+    ws.cell(row=r + 1, column=1, value="Visit columns: Routine · Post-storm · Pre-storm (August); a dot shows where the item applies. Spring visit: use the Routine column, plus the spring tasks. The January review is an office review with no checklist. Observe and document; do only the small actions listed.").font = Font(name=FN, italic=True, size=8.5, color="566A7F")
     # validaciones y formato condicional
     dv = DataValidation(type="list", formula1=f'"{BOX},{OFF}"', allow_blank=False); ws.add_data_validation(dv)
     dv.add(f"C{first}:E{items_last}"); dv.add(f"K{first}:K{items_last}"); dv.add(f"C{close0}:C{last}")
@@ -121,13 +124,14 @@ def write_checklist_xlsx(system, items, sys_name, sys_color, tasks, site_params,
     rng = f"A{first}:L{items_last}"
     ws.conditional_formatting.add(rng, FormulaRule(formula=[f'$D{first}="{OFF}"'], fill=fill("F8D3CC")))
     ws.conditional_formatting.add(rng, FormulaRule(formula=[f'$C{first}="{OFF}"'], fill=fill("D9EFDD")))
-    ws.conditional_formatting.add(f"B{first}:E{items_last}", FormulaRule(formula=[f'AND($J$5<>"",OR(AND($J$5="Routine",$F{first}<>"R"),AND($J$5="Post-storm",$G{first}<>"A"),AND($J$5="Pre-storm",$H{first}<>"P")),$F{first}<>"")'], font=Font(color="A0A0A0")))
+    ws.conditional_formatting.add(f"B{first}:E{items_last}", FormulaRule(formula=[f'AND($J$5<>"",OR(AND(OR($J$5="Routine",$J$5="Spring"),$F{first}<>"\u25cf"),AND($J$5="Post-storm",$G{first}<>"\u25cf"),AND($J$5="Pre-storm",$H{first}<>"\u25cf")),$F{first}<>"")'], font=Font(color="A0A0A0")))
     item_rng = f"C{first}:E{items_last}"
     ws["A7"] = (f'="Answered: "&COUNTIF({item_rng},"{OFF}")&"     Abnormal: "&COUNTIF(D{first}:D{items_last},"{OFF}")&"     Abnormal without photo: "&SUMPRODUCT((D{first}:D{items_last}="{OFF}")*(K{first}:K{items_last}<>"{OFF}"))')
     ws.freeze_panes = f"A{HR + 1}"; ws.page_setup.orientation = "landscape"; ws.page_setup.fitToWidth = 1; ws.page_setup.fitToHeight = 0; ws.sheet_properties.pageSetUpPr.fitToPage = True
     ws.print_title_rows = f"{HR}:{HR}"; ws.page_margins.left = ws.page_margins.right = 0.4; ws.page_margins.top = ws.page_margins.bottom = 0.4
     h = wb.create_sheet("How to use")
-    for i, t in enumerate(["1. Choose the visit type in the yellow cell (Visit type). Items that do not apply to that visit turn grey (R / A / S show where each item applies).",
+    for i, t in enumerate(["1. Choose the visit type in the yellow cell (Visit type). Items that do not apply to that visit turn grey (the Routine, Post-storm and Pre-storm columns show where each item applies).",
+        "   Spring visit: use the Routine column, plus the spring tasks. The January review is an office review with no checklist.",
         f"2. For each item, tick one box: OK, Abn. or N/A (click the cell and choose {OFF}). Rows turn green (OK) or red (Abnormal).",
         "3. For every Abnormal item: take a photo, tick Photo, write the location in Notes, and notify the supervisor.", "4. Read 'If abnormal' and 'Go to task' for what to do next (the 'Task index' sheet lists the task names).",
         "5. The line under the title counts answered items, abnormal findings, and abnormal findings without a photo.", "", "Source: sheet 'Checklist_Items' of VTS_manual_content.xlsx. Edit the items there, not here."], 1): h.cell(row=i, column=1, value=t)

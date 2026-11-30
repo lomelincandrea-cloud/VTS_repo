@@ -97,9 +97,9 @@ def year_boxes(tasks, system, also=()):
     lab = lambda t: f'{t["id"]} {t["name"]}'
     plan = [lab(t) for t in ts if t["visit"] == "January review (office)"] + ["Write the Annual Plan (F03)"]
     spring = [lab(t) for t in ts if t["visit"] == "Spring visit"]
-    august = [lab(t) for t in ts if t["visit"] == "Pre-storm visit"] + ["Checklist items marked P (pre-storm)"]
+    august = [lab(t) for t in ts if t["visit"] == "Pre-storm visit"] + ["Pre-storm checklist items"]
     insp = [lab(t) for t in ts if t["kind"] == "Routine inspection"]
-    post = insp + ["Checklist items marked A (post-storm)"]
+    post = insp + ["Post-storm checklist items"]
     routine = [lab(t) for t in ts if t["primary"] == "Routine"]
     need = [lab(t) for t in ts if t["visit"] == "When needed"] + ["repairs (chapter 4)"]
     return dict(plan=plan, spring=spring, august=august, post=post, routine=routine, as_needed=need)
@@ -109,7 +109,7 @@ GENERAL = dict(
     plan=["Review the Site History of last year", "Write the Annual Plan (F03)", "Agree on post-storm visits with the site partners"],
     spring=["Vegetation survey (plants growing)", "Water checks: flow, clarity, nitrate"],
     august=["Vegetation maintenance", "Test and clear control structures", "Sediment monitoring", "Condition check", "Safety and skills refresher"],
-    post=["Routine Visual Inspection after rain of 0.5 in or more in 24 h", "Checklist items marked A"],
+    post=["Routine Visual Inspection after rain of 0.5 in or more in 24 h", "Post-storm checklist items"],
     routine=["Routine Visual Inspection with the Visit Sheet (F04)", "Remove Trash and Debris", "overview photos"],
     as_needed=["sediment removal (best around April, only if the post-storm visits show it is needed)", "woodchip top-off", "repairs found at inspections (chapter 4)"],
 )
@@ -302,7 +302,11 @@ def make_cycle(path):
         f, sk, tc = pal
         s.append(f'<rect x="{x:.1f}" y="{y:.1f}" width="{bw}" height="{bh}" rx="12" fill="{f}" stroke="{sk}" stroke-width="1.4"/>')
         s.append(_t(x + 14, y + 30, t, 20, 800, tc)); s.append(_t(x + 14, y + 52, sub, 14, 600, sk))
-        for j, ln in enumerate(lines): s.append(_t(x + 14, y + 82 + 22 * j, "→ " + ln, 16, 400, tc))
+        for j, ln in enumerate(lines):
+            if ln == "Field Guide":   # the Field Guide complements the manual: drawn apart, in its own color
+                s.append(f'<rect x="{x + 10:.1f}" y="{y + 82 + 22 * j - 16:.1f}" width="214" height="22" rx="11" fill="#E3F1D8" stroke="#4E7F2E" stroke-width="1.2"/>')
+                s.append(_t(x + 20, y + 82 + 22 * j, "+ Field Guide (complement)", 15, 700, "#3B6322")); continue
+            s.append(_t(x + 14, y + 82 + 22 * j, "→ " + ln, 16, 400, tc))
     s.append(_t(cx, cy - 20, "THE MAINTENANCE", 19, 800, BLUE_D, "middle")); s.append(_t(cx, cy + 4, "CYCLE", 19, 800, BLUE_D, "middle"))
     s.append(_t(cx, cy + 30, "for continual improvement", 15, 400, "#5F5E5A", "middle"))
     return _svg(path, W_, H_, s)

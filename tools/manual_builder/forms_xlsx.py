@@ -10,6 +10,9 @@ def parse_months(s):
             a, b = [x.strip() for x in tok.split("-")]; i, j = MONTHS.index(a), MONTHS.index(b); out += list(range(i, j + 1))
         elif tok in MONTHS: out.append(MONTHS.index(tok))
     return sorted(set(out))
+SED_WHEN = ("Once a year and when needed: best after the storm season, around April, only if the post-storm visits show it is needed. "
+            "Make sure basins have capacity before October 1.")
+WB_CHECK = ("Sediment check", "At every routine visit: check that sediment is not entering the bioreactor. Look at the inlet box and the woodchip surface; if you see sediment, tell the supervisor.")
 def write_forms_xlsx(path, docs, tasks, forms, sys_name, freq_order, blue="03467E"):
     wb = Workbook(); wb.remove(wb.active); thin = Side(style="thin", color="C4D3E2"); B = Border(left=thin, right=thin, top=thin, bottom=thin)
     fill = lambda c: PatternFill("solid", fgColor=c); FH = "Arial Narrow"
@@ -39,14 +42,17 @@ def write_forms_xlsx(path, docs, tasks, forms, sys_name, freq_order, blue="03467
         ws = wb.create_sheet(f"{s}_F02"); title(ws, f"{s}_F02", f"Preventive Maintenance Reference — {sys_name[s]}", 5); keys(ws, 4, [("VTS type", sys_name[s]), ("Prepared by", ""), ("Date", "")], 5)
         for r in range(4, 7): ws.merge_cells(start_row=r, start_column=2, end_row=r, end_column=5); ws.cell(row=r, column=2).value = [sys_name[s], "", ""][r - 4]
         head(ws, 8, ["Task", "Task name", "Component", "Visit", "What to check / how to do it"]); r = 9
-        for f in freq_order:
-            g = [t for t in ts if t["primary"] == f]
-            if not g: continue
-            ws.merge_cells(start_row=r, start_column=1, end_row=r, end_column=5); ws.cell(row=r, column=1, value=f.upper()).font = Font(name=FH, bold=True, color="3A2A00")
+        sed = [t for t in ts if t["name"].startswith("Sediment Removal")]
+        for f in freq_order + ["SED"]:
+            g = sed if f == "SED" else [t for t in ts if t["primary"] == f and t not in sed]
+            if not g and not (f == "Routine visit" and s == "WB"): continue
+            ws.merge_cells(start_row=r, start_column=1, end_row=r, end_column=5); ws.cell(row=r, column=1, value="SEDIMENT REMOVAL (CONDITIONAL)" if f == "SED" else f.upper()).font = Font(name=FH, bold=True, color="3A2A00")
             for c in range(1, 6): ws.cell(row=r, column=c).fill = fill("F6B800"); ws.cell(row=r, column=c).border = B
             r += 1
-            for t in g:
-                for c, v in enumerate([t["id"], t["name"], t["component"], t["visit"], t["f02"]], 1):
+            rows5 = [[t["id"], t["name"], t["component"], SED_WHEN if f == "SED" else t["visit"], t["f02"]] for t in g]
+            if f == "Routine visit" and s == "WB": rows5.append(["", WB_CHECK[0], "Sediment", "Routine visit", WB_CHECK[1]])
+            for vals in rows5:
+                for c, v in enumerate(vals, 1):
                     x = ws.cell(row=r, column=c, value=v); x.border = B; x.alignment = Alignment(wrap_text=True, vertical="top")
                     if c == 1: x.font = Font(bold=True, color=blue)
                 r += 1
@@ -59,15 +65,22 @@ def write_forms_xlsx(path, docs, tasks, forms, sys_name, freq_order, blue="03467
         ws.cell(row=r, column=1, value="Planned visits (write the dates)"); ws.merge_cells(start_row=r, start_column=1, end_row=r, end_column=3); ws.cell(row=r, column=1).font = Font(bold=True, color=blue)
         for c in range(1, n + 1): ws.cell(row=r, column=c).fill = fill("FFF8DC"); ws.cell(row=r, column=c).border = B
         ws.cell(row=r, column=n, value="Routine tasks are done at every visit."); r += 1; first = r
-        for t in ts:
-            ms = parse_months(t["months"]); vals = [t["primary"], f'{t["id"]} {t["name"]}', t["component"]]
+        plan = [t for t in ts if not t["name"].startswith("Sediment Removal")] + [t for t in ts if t["name"].startswith("Sediment Removal")]
+        if s == "WB":
+            k = max(i for i, t in enumerate(plan) if t["primary"] == "Routine visit") + 1
+            plan.insert(k, dict(primary="Routine visit", id="", name=WB_CHECK[0], component="Sediment", months="", when=WB_CHECK[1]))
+        for t in plan:
+            sedr = t["name"].startswith("Sediment Removal")
+            ms = parse_months(t["months"]); vals = ["Sediment removal (conditional)" if sedr else t["primary"], f'{t["id"]} {t["name"]}'.strip(), t["component"]]
             for c, v in enumerate(vals, 1): x = ws.cell(row=r, column=c, value=v); x.border = B; x.alignment = Alignment(wrap_text=True, vertical="top")
-            if t["primary"] == "Routine visit" or not ms:
-                ws.merge_cells(start_row=r, start_column=4, end_row=r, end_column=15); x = ws.cell(row=r, column=4, value="at every scheduled visit" if t["primary"] == "Routine visit" else "as needed"); x.alignment = Alignment(horizontal="center"); x.font = Font(italic=True, color="566A7F")
+            if t["primary"] == "Routine visit" or not ms or sedr:
+                lab = "at every scheduled visit" if t["primary"] == "Routine visit" else "once a year and when needed: best around April, only if the post-storm visits show it is needed" if sedr else "as needed"
+                ws.merge_cells(start_row=r, start_column=4, end_row=r, end_column=15); x = ws.cell(row=r, column=4, value=lab); x.alignment = Alignment(horizontal="center", wrap_text=True); x.font = Font(italic=True, color="566A7F")
                 for c in range(4, 16): ws.cell(row=r, column=c).border = B
             else:
                 for i in range(12): x = ws.cell(row=r, column=4 + i, value="x" if i in ms else ""); x.border = B; x.alignment = Alignment(horizontal="center")
-            x = ws.cell(row=r, column=n, value=(t["when"] if len(t["when"]) <= 110 else t["when"][:110].rsplit(" ", 1)[0] + "…")); x.border = B; x.alignment = Alignment(wrap_text=True, vertical="top")
+            note = SED_WHEN if sedr else t["when"]
+            x = ws.cell(row=r, column=n, value=(note if len(note) <= 150 else note[:150].rsplit(" ", 1)[0] + "…")); x.border = B; x.alignment = Alignment(wrap_text=True, vertical="top")
             r += 1
         last = r - 1; ws.cell(row=r, column=1, value="Seasonal and annual tasks scheduled this month (count)").font = Font(bold=True, color=blue); ws.merge_cells(start_row=r, start_column=1, end_row=r, end_column=3)
         for i in range(12):
