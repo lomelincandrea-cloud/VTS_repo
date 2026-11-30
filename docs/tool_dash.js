@@ -107,10 +107,10 @@ window.ToolDash = (function () {
   const W = "var(--water)", G = "#D3DDD3", INK = "#12261A";
   function ring(a, b, sub, label) {
     const r = 40, C = 2 * Math.PI * r, f = b ? Math.max(0, Math.min(1, a / b)) : 0;
-    return `<svg viewBox="0 0 120 120" class="d-svg d-ring" role="img" aria-label="${esc(label)}"><circle cx="60" cy="60" r="${r}" fill="none" stroke="${G}" stroke-width="12"/>
+    return `<svg viewBox="0 0 120 138" class="d-svg d-ring" role="img" aria-label="${esc(label)}"><circle cx="60" cy="60" r="${r}" fill="none" stroke="${G}" stroke-width="12"/>
       <circle cx="60" cy="60" r="${r}" fill="none" stroke="${W}" stroke-width="12" stroke-dasharray="${(C * f).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 60 60)" stroke-linecap="butt"/>
-      <line x1="60" y1="8" x2="60" y2="26" stroke="${INK}" stroke-width="2"/><text x="60" y="64" text-anchor="middle" font-size="20" font-weight="700" fill="${INK}">${a} of ${b}</text>
-      <text x="60" y="82" text-anchor="middle" font-size="10" fill="#44574B">${esc(sub)}</text></svg>`;
+      <line x1="60" y1="8" x2="60" y2="26" stroke="${INK}" stroke-width="2"/><text x="60" y="66" text-anchor="middle" font-size="17" font-weight="700" fill="${INK}">${a} of ${b}</text>
+      <text x="60" y="134" text-anchor="middle" font-size="11" fill="#44574B">${esc(sub)}</text></svg>`;
   }
   function gauges(rps, warn, clean, unit) {
     const max = Math.max(clean || 0, ...rps.map(r => r[1])) * 1.2 || 1, H = 120, y = v => 10 + H - v / max * H, bw = 34, gap = 30, w0 = 70;
@@ -152,8 +152,8 @@ window.ToolDash = (function () {
   /* field checks of nitrate (test strips): a simple list, never a comparison or a removal */
   function fieldList(w) {
     const fc = (w.field && w.field.checks) || [];
-    return fc.length ? `<table class="d-fc"><caption>Field checks (test strip): a range, not a result</caption><thead><tr><th>Date</th><th>Inlet</th><th>Outlet</th><th>Photo</th></tr></thead>
-      <tbody>${fc.map(c => `<tr><td>${esc(c.date)}${c.method !== "test strip" ? `<br><span class="l-src">${esc(c.evidence)}</span>` : ""}</td><td>${esc(c.inlet)}</td><td>${esc(c.outlet)}</td><td>${c.photos.length ? esc(c.photos.join(", ")) : "none"}</td></tr>`).join("")}</tbody></table>` : "";
+    return fc.length ? `<div class="d-fc"><p class="d-fc-t">Field checks (test strip): a range, not a result</p><ul>${fc.map(c => `<li><b>${esc(c.date)}</b>${c.method !== "test strip" ? ` · ${esc(c.evidence)}` : ""}
+      <span>Inlet: ${esc(c.inlet)}</span><span>Outlet: ${esc(c.outlet)}</span><span class="l-src">Photo: ${c.photos.length ? esc(c.photos.join(", ")) : "none"}</span></li>`).join("")}</ul></div>` : "";
   }
   function chartOf(i, s, w) {
     const r = i.result || "", nd = /^No data|^Not measured|^No laboratory/i.test(r);
