@@ -870,3 +870,7 @@ dialog.t-side::backdrop{background:rgba(18,38,26,.35)}
 /* R10.5 Home system card: text links to what exists for the system */
 .h-links{display:flex;flex-wrap:wrap;gap:0 1.2rem;margin-top:-.2rem}.h-links a{display:inline-flex;align-items:center;gap:.3rem;min-height:44px;text-decoration:underline;text-underline-offset:3px;font-weight:600;color:var(--water)}
 .d-fc ul{list-style:none;padding:0;margin:.2rem 0}.d-fc li{display:flex;flex-direction:column;gap:.1rem;padding:.35rem 0;border-top:1px solid #DCE6DC;font-size:.85rem;overflow-wrap:anywhere}.d-fc-t{font-weight:700;margin:.3rem 0 0;font-size:.88rem}
+
+/* Start, step 2: legend and layer lists of the regional map */
+.w-legend{display:flex;flex-wrap:wrap;gap:.35rem 1rem;padding:.6rem .8rem;font-size:.875rem}.w-legend span{display:inline-flex;align-items:center;gap:.4rem}.w-legend i{display:inline-block;width:22px;height:12px;border-radius:3px}
+.w-modes{display:flex;flex-wrap:wrap;gap:0 1.2rem;border-bottom:1px solid var(--line);margin-bottom:.3rem}

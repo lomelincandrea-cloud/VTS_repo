@@ -149,30 +149,58 @@ function drawLinks(){const box=$("#smap"),svg=box&&box.querySelector(".s-lines")
 if(window.ResizeObserver){const ro=new ResizeObserver(()=>drawLinks());setTimeout(()=>{const m=$("#smap");if(m)ro.observe(m)},0);}
 /* Next buttons on the Start path */
 $$("[data-next]").forEach(b=>b.onclick=()=>{const t=$(`.s-path button[data-t="${b.dataset.next}"]`);t.click();t.focus({preventScroll:true});const p=$(".s-path");const y=p.getBoundingClientRect().top;if(y<0)p.scrollIntoView({block:"start"});setTimeout(drawLinks,0)});
-/* Start, step 2: regional opportunity map. 1 km2 hexagons with the number of draft places from the siting analysis (docs/where_map.js).
-   Areas only: no outlet or ranch is shown. Colour = the most common system in the hexagon; darker = more places. */
-let whereOn=new Set(ORDER),whereHH=false;var wmap=null,wlay=null;
-function whereCount(p){return whereHH?p.hh:ORDER.filter(k=>whereOn.has(k)).reduce((a,k)=>a+p[k],0)}
+/* Start, step 2: regional opportunity map. Results: 1 km2 hexagons with the number of draft places (docs/where_map.js),
+   shown by recommended system or by suitability and priority. Context: the public layers the analysis used (docs/where_layers.js).
+   Areas only: no outlet or ranch is shown, and no grower report data (A-R, tile drains) is in either file. */
+const QUAD=[["hh","Works well, high priority","#2F7D4A"],["hs","Works well, lower priority","#7FB08E"],["hp","Harder fit, high priority","#C99700"],["ll","Harder fit, lower priority","#B9C2BC"]];
+const CTX=[["farmland","Farmland (DWR 2023)",false],["rivers","Rivers and creeks (NHD)",true],["channel","River channel and natural wetlands: no systems here (FEMA, NWI)",false],
+  ["nitrate","Groundwater nitrate risk (draft model)",false],["ces","CalEnviroScreen 5.0 percentile",false],["priority","Water Board priority areas (third-party program)",false],["watershed","Study area boundary",true]];
+let whereOn=new Set(ORDER),whereMode="sys",ctxOn=new Set(CTX.filter(c=>c[2]).map(c=>c[0]));var wmap=null,wlay=null,wctx={};
+function whereCount(p){return whereMode==="quad"?p.n:ORDER.filter(k=>whereOn.has(k)).reduce((a,k)=>a+p[k],0)}
+const cesCol=v=>v>=90?"#7A0177":v>=75?"#C51B8A":v>=50?"#F768A1":v>=25?"#FBB4B9":"#FEEBE2";
+const tpCol={High:"#B4361F",Medium:"#E58A3A",Low:"#F3C98B"};
+function ctxLayer(k){const L2=window.VTS_LAYERS||{},d=L2[k];if(!d)return null;
+  if(k==="nitrate")return L.imageOverlay(d.png,d.bounds,{opacity:.85});
+  const st={watershed:{color:"#12261A",weight:2,fill:false,dashArray:"6 4"},farmland:{color:"#9A8F6A",weight:0,fillColor:"#E9DFC2",fillOpacity:.55},
+    rivers:{color:"#2B7BBF",weight:2.2,opacity:.9},channel:{color:"#3C9D5B",weight:.5,fillColor:"#3C9D5B",fillOpacity:.35}}[k];
+  return L.geoJSON(d,{style:f=>k==="ces"?{color:"#fff",weight:.6,fillColor:cesCol(f.properties.pct),fillOpacity:.6}:k==="priority"?{color:"#fff",weight:.6,fillColor:tpCol[f.properties.level],fillOpacity:.5}:st,
+    onEachFeature:(f,l)=>{const p=f.properties;l.bindTooltip(k==="ces"?`CalEnviroScreen 5.0: percentile ${p.pct}`:k==="priority"?`${p.level} priority area`:esc(p.name||""))}});}
+function whereLegend(){const b=$("#whereLegend");if(!b)return;let h="";
+  if(whereMode==="sys")h+=ORDER.filter(k=>whereOn.has(k)).map(k=>`<span><i style="background:${SCOL[k]}"></i>${esc(SYS[k].n)}</span>`).join("");
+  else h+=QUAD.map(q=>`<span><i style="background:${q[2]}"></i>${q[1]}</span>`).join("");
+  h+=`<span class="muted">Darker = more places in the square</span>`;
+  if(ctxOn.has("nitrate"))h+=`<span><i style="background:linear-gradient(90deg,#FFFFB2,#FD8D3C,#BD0026)"></i>Nitrate risk: low → high</span>`;
+  if(ctxOn.has("ces"))h+=`<span><i style="background:linear-gradient(90deg,#FEEBE2,#F768A1,#7A0177)"></i>CalEnviroScreen: lower → higher burden</span>`;
+  if(ctxOn.has("priority"))h+=Object.entries(tpCol).map(([k,c])=>`<span><i style="background:${c}"></i>${k} priority area</span>`).join("");
+  if(ctxOn.has("channel"))h+=`<span><i style="background:#3C9D5B;opacity:.6"></i>River channel and wetlands</span>`;
+  b.innerHTML=h;}
 function whereMap(){const box=$("#whereMap"),W=window.VTS_WHERE;
   if(!window.L||!W){box.innerHTML=`<p class="muted" style="padding:1rem">The map could not load. Check your internet connection and reload.</p>`;return}
   if(!wmap&&!box.clientWidth)return;/* the tab is hidden: draw when it opens */
   if(!wmap){wmap=L.map(box,{scrollWheelZoom:false,zoomControl:false});L.control.zoom({position:"bottomright"}).addTo(wmap);
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:16,attribution:"© OpenStreetMap contributors"}).addTo(wmap);
-    wlay=L.layerGroup().addTo(wmap);wmap.fitBounds(L.geoJSON(W.hex).getBounds(),{padding:[20,20]});
+    L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",{maxZoom:17,subdomains:"abcd",attribution:"© OpenStreetMap contributors © CARTO"}).addTo(wmap);
+    wmap.createPane("ctx").style.zIndex=350;wlay=L.layerGroup().addTo(wmap);wmap.fitBounds(L.geoJSON(W.hex).getBounds(),{padding:[20,20]});
     if(window.ResizeObserver)new ResizeObserver(()=>{if(box.clientWidth)wmap.invalidateSize()}).observe(box);}
+  CTX.forEach(([k])=>{if(ctxOn.has(k)&&!wctx[k]){wctx[k]=ctxLayer(k)}if(wctx[k]){ctxOn.has(k)?wctx[k].addTo(wmap):wctx[k].remove()}});
+  ["rivers","watershed"].forEach(k=>wctx[k]&&ctxOn.has(k)&&wctx[k].bringToFront());
   wlay.clearLayers();
   L.geoJSON(W.hex,{filter:f=>whereCount(f.properties)>0,
-    style:f=>{const p=f.properties,n=whereCount(p),k=whereHH?p.main:ORDER.filter(x=>whereOn.has(x)).sort((a,b)=>p[b]-p[a])[0];
-      return {color:"#fff",weight:1,fillColor:SCOL[k]||"#888",fillOpacity:Math.min(.35+.15*n,.9)}},
+    style:f=>{const p=f.properties,n=whereCount(p);
+      const col=whereMode==="quad"?(QUAD.find(q=>q[0]===p.quad)||QUAD[3])[2]:SCOL[ORDER.filter(x=>whereOn.has(x)).sort((a,b)=>p[b]-p[a])[0]]||"#888";
+      return {color:"#fff",weight:1,fillColor:col,fillOpacity:Math.min(.45+.12*n,.92)}},
     onEachFeature:(f,l)=>{const p=f.properties;
-      l.bindPopup(`<strong>${p.n} draft place${p.n===1?"":"s"} in this square kilometre</strong><br>${ORDER.filter(k=>p[k]).map(k=>`${p[k]} ${esc(SYS[k].n.toLowerCase())}${p[k]===1?"":SYS[k].n.endsWith("ch")?"es":"s"}`).join("<br>")}<br><small>${p.noland} need no new land · ${p.hh} high priority</small><br><a href="methods/">How this was made</a>`)}}).addTo(wlay);}
+      l.bindPopup(`<strong>${p.n} draft place${p.n===1?"":"s"} in this square kilometre</strong><br>${ORDER.filter(k=>p[k]).map(k=>`${p[k]} ${esc(SYS[k].n.toLowerCase())}${p[k]===1?"":SYS[k].n.endsWith("ch")?"es":"s"}`).join("<br>")}<br><small>${QUAD.filter(q=>p["q_"+q[0]]).map(q=>`${p["q_"+q[0]]} ${q[1].toLowerCase()}`).join(" · ")}<br>${p.noland} need no new land</small><br><a href="methods/">How this was made</a>`)}}).addTo(wlay);
+  whereLegend();}
 function layers(){const b=$("#layers");b.innerHTML="";
-  ORDER.forEach(k=>{const lab=el("label",{class:"check"},`<input type="checkbox" checked><span class="sdot" style="background:${SCOL[k]}"></span>${esc(SYS[k].n)}`);
-    lab.firstChild.onchange=e=>{e.target.checked?whereOn.add(k):whereOn.delete(k);whereMap()};b.append(lab)});
-  const hh=el("label",{class:"check"},`<input type="checkbox">Only places that would work well in high-priority areas`);
-  hh.firstChild.onchange=e=>{whereHH=e.target.checked;whereMap()};b.append(hh);
-  const M=(window.VTS_WHERE||{}).meta;if(M&&$("#whereNote"))$("#whereNote").innerHTML=`Draft results, built ${esc(M.built)}: ${M.places} places in ${M.hexagons} squares of 1 km². ${M.left_out} places that fell on a river or natural wetland are left out while the analysis is fixed. Each place needs a site visit. <a href="methods/">How this map was made</a>.`;}
-/* draw the map when its tab opens (Leaflet needs a visible box) */
+  const modes=el("div",{class:"w-modes",role:"radiogroup","aria-label":"Color the squares by"});
+  [["sys","By recommended system"],["quad","By suitability and priority"]].forEach(([k,t])=>{const lab=el("label",{class:"check"},`<input type="radio" name="wmode" ${k===whereMode?"checked":""}>${t}`);
+    lab.firstChild.onchange=()=>{whereMode=k;sysBox.hidden=k!=="sys";whereMap()};modes.append(lab)});
+  b.append(modes);
+  const sysBox=el("div",{class:"w-sys"});ORDER.forEach(k=>{const lab=el("label",{class:"check"},`<input type="checkbox" checked><span class="sdot" style="background:${SCOL[k]}"></span>${esc(SYS[k].n)}`);
+    lab.firstChild.onchange=e=>{e.target.checked?whereOn.add(k):whereOn.delete(k);whereMap()};sysBox.append(lab)});b.append(sysBox);
+  const c=$("#ctxlayers");if(c){c.innerHTML="";CTX.forEach(([k,t])=>{const lab=el("label",{class:"check"},`<input type="checkbox" ${ctxOn.has(k)?"checked":""}>${esc(t)}`);
+    lab.firstChild.onchange=e=>{e.target.checked?ctxOn.add(k):ctxOn.delete(k);whereMap()};c.append(lab)})}
+  const M=(window.VTS_WHERE||{}).meta;if(M&&$("#whereNote"))$("#whereNote").innerHTML=`Draft results, built ${esc(M.built)}: ${M.places} places in ${M.hexagons} squares of 1 km².${M.left_out?` ${M.left_out} places that fell on a river or natural wetland are left out.`:""} Each place needs a site visit. <a href="methods/">How this map was made</a>.`;}
 $$('.s-path button[data-t="where"]').forEach(b=>b.addEventListener("click",()=>setTimeout(whereMap,0)));
 $("#siteForm").addEventListener("submit",e=>{e.preventDefault();$("#siteDone").innerHTML=`<div class="done"><strong>Request received.</strong> In the real site this would go to the technical team. Nothing was sent from this prototype.</div>`;e.target.reset()});
 

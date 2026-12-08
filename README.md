@@ -14,6 +14,7 @@ Open materials for operating and maintaining vegetated treatment systems (VTS) i
 | `data/geo/` | Site locations and watershed layers (GeoJSON) taken from the project's GIS file. |
 | `docs/methods/` | Public page that explains how the draft siting map was made (data, steps, sizes, checks, limits). |
 | `docs/where_map.js` | Draft siting results for the "Where should it go?" map: 1 km² hexagons with counts of places, no individual outlets. Built by `scripts/build_where_map.py` in the ArcGIS project. |
+| `docs/where_layers.js` | Public context layers for that map (farmland, rivers, river channel and wetlands, groundwater nitrate risk, CalEnviroScreen 5.0, Water Board priority areas, study area). No grower report data. Built by `scripts/build_where_layers.py`. |
 
 ## Publish the site
 Settings → Pages → Build and deployment → Source: *Deploy from a branch* → Branch: `main`, folder: `/docs` → Save. The address appears on that page after a minute or two.
