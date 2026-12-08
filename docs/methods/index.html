@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How the siting map was made | VTS Hub prototype</title>
+<meta name="description" content="How the draft map of places for vegetated treatment systems in the Lower Salinas Valley was made: data, steps, sizes, checks and limits.">
+<meta name="theme-color" content="#03467E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Public+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* Same palette and fonts as the VTS Hub prototype (docs/style.css) */
+:root{--ground:#F1F5EA;--surface:#FFFFFF;--ink:#12261A;--ink2:#2B4033;--muted:#44574B;--water:#03467E;--water-soft:#E8F1FA;--field:#2F7D4A;--field-soft:#E3F2E8;--silt:#9A6B00;--silt-soft:#FFF0C2;--line:#D3DDD3;--alert:#B4361F;--alert-soft:#FBE3DD;
+--sb:#2B7BBF;--tw:#3C9D5B;--vd:#C99700;--wb:#DD6B2A;--sbl:#BCD6EE;--twl:#C3E3CC;--vdl:#F1E0A6;--wbl:#F6CFB6;
+--head:"Barlow Condensed","Arial Narrow",Arial,sans-serif;--body:"Public Sans","Segoe UI",Helvetica,Arial,sans-serif;color-scheme:light}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--ground);color:var(--ink);font-family:var(--body);font-size:1.03rem;line-height:1.6;font-variant-numeric:tabular-nums}
+h1,h2{font-family:var(--head);font-stretch:88%;line-height:1.08;margin:0 0 .4em;letter-spacing:-.01em}
+h1{font-size:clamp(2rem,5vw,3.2rem);font-weight:800;max-width:20ch}h2{font-size:clamp(1.5rem,3vw,2rem);font-weight:750}
+h3{font-size:1.08rem;margin:0 0 .35em}h4{font-size:.78rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:.8em 0 .3em}
+p{margin:0 0 .8em;max-width:70ch}a{color:var(--water)}
+:focus-visible{outline:3px solid var(--water);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+.wrap{max-width:1180px;margin:0 auto;padding:0 1.25rem}.read{max-width:780px}
+.top{background:var(--surface);border-bottom:1px solid var(--line)}.top .wrap{display:flex;gap:1rem;align-items:center;padding:.7rem 1.25rem;flex-wrap:wrap}
+.brand{font-family:var(--head);font-weight:800;font-size:1.2rem;color:var(--ink);text-decoration:none}
+.status{background:var(--silt-soft);border-bottom:1px solid #E8D48A;font-size:.92rem}.status .wrap{padding:.55rem 1.25rem}
+section{padding:44px 0;border-top:1px solid var(--line)}.hero{padding:40px 0 30px}.lede{font-size:1.12rem;color:var(--ink2)}
+.small{font-size:.88rem;color:var(--muted)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:18px;max-width:960px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px}.tile b{display:block;font-family:var(--head);font-size:2rem;line-height:1}.tile span{font-size:.86rem;color:var(--muted)}
+.toc{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:16px;font-size:.95rem}
+.pill{display:inline-block;font-size:.72rem;font-weight:700;padding:1px 8px;border-radius:10px;white-space:nowrap;vertical-align:1px}
+.p-src{background:var(--field-soft);color:var(--field)}.p-dc{background:var(--water-soft);color:var(--water)}.p-nv{background:var(--alert-soft);color:var(--alert)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.88rem;margin-top:14px}
+/* steps */
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:14px}
+.step{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.step .n{font-family:var(--head);font-weight:800;color:var(--water);font-size:1.5rem;line-height:1}.step p{font-size:.92rem;margin:0;color:var(--ink2)}
+.chip{display:block;width:100%;text-align:left;font:inherit;font-size:.86rem;padding:6px 9px;border:1px solid var(--line);border-radius:8px;background:var(--ground);color:var(--ink);cursor:pointer}
+.chip:hover{border-color:var(--water)}.chip[aria-pressed="true"]{background:var(--water-soft);border-color:var(--water);font-weight:600}
+.drawer{background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--water);border-radius:10px;padding:18px 20px;margin-top:12px}
+.dgrid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:22px}.dgrid ol,.dgrid ul{margin:0;padding-left:1.2em;font-size:.94rem;display:grid;gap:4px}
+.dgrid table{border-collapse:collapse;width:100%;font-size:.88rem}.dgrid td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.why{border-left:3px solid var(--silt);padding:4px 0 4px 12px;font-size:.94rem;margin-top:10px}
+@media (max-width:820px){.dgrid{grid-template-columns:minmax(0,1fr)}}
+/* systems */
+.sysgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin-top:16px}
+.sys{background:var(--surface);border:1px solid var(--line);border-top:6px solid var(--c);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:6px}
+.sys .n{font-size:.88rem;color:var(--muted)}.sys ul{margin:0;padding-left:1.15em;font-size:.92rem;display:grid;gap:4px}
+.sys .sug{background:var(--ground);border-radius:8px;padding:10px 12px;font-size:.9rem;margin-top:6px}
+/* sizes */
+.scale{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;margin-top:16px}
+.scale figure{margin:0;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px}.scale figcaption{font-size:.88rem;color:var(--muted);margin-top:8px}
+.scale svg{width:100%;height:auto;display:block}.scale svg text{fill:var(--ink);font-family:var(--body)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;margin-top:14px}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px}.box ul{margin:6px 0 0;padding-left:1.2em;font-size:.94rem;display:grid;gap:5px}
+.box.warn{border-left:5px solid var(--alert)}
+table.t{border-collapse:collapse;width:100%;font-size:.9rem;background:var(--surface)}table.t th,table.t td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:left}table.t td:nth-child(n+2),table.t th:nth-child(n+2){text-align:right}
+.scroll{overflow-x:auto}
+footer{padding:30px 0 50px;font-size:.88rem;color:var(--muted)}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap"><a class="brand" href="../">VTS Hub</a><span class="small">How the siting map was made</span></div></header>
+<div class="status"><div class="wrap"><b>Draft, December 2026.</b> These are screening results from a student project for the California Marine Sanctuary Foundation (CMSF). A quality check found some places that must be removed (see <a href="#checks">How sure are we</a>), so the numbers below will change. Every place needs a visit before anyone plans a system there.</div></div>
+
+<main class="wrap">
+<header class="hero">
+  <h1>Where could a treatment system go? How the map was made</h1>
+  <p class="lede">We looked at every spot in the lower Salinas Valley where farm runoff leaves a group of fields, and asked four questions: which systems would fit, how well would each work, how much land would it need, and where should conservation groups start. Everything comes from public satellite, aerial and map data, so the same steps can be repeated in other watersheds that drain to Monterey Bay.</p>
+  <div class="tiles">
+    <div class="tile"><b>422.6 km²</b><span>three watersheds of the lower Salinas River</span></div>
+    <div class="tile"><b>671</b><span>drainage outlets checked</span></div>
+    <div class="tile"><b>441</b><span>outlets where at least one system fits</span></div>
+    <div class="tile"><b>249</b><span>places on the draft map (outlets less than 60 m apart are joined)</span></div>
+    <div class="tile"><b>90</b><span>places that would work well and sit in a high-priority area</span></div>
+  </div>
+  <div class="legend"><span><span class="pill p-src">source</span> a published guide or study backs the number</span><span><span class="pill p-dc">our choice</span> we chose it, report it and tested it</span><span><span class="pill p-nv">not yet checked</span> still to confirm</span></div>
+  <nav class="toc" aria-label="On this page"><a href="#steps">The four steps</a><a href="#systems">The four systems</a><a href="#sizes">How big</a><a href="#places">Places on the map</a><a href="#checks">How sure are we</a><a href="#limits">What the map cannot tell you</a><a href="#sources">Sources</a></nav>
+</header>
+
+<section id="steps">
+  <div class="read"><h2>1. The four steps</h2><p>Each card is one step. Open a layer to see where it comes from, the year of the data, how it is calculated and why.</p></div>
+  <div class="steps" id="steplist"></div>
+  <div class="drawer" id="drawer" aria-live="polite"></div>
+</section>
+
+<section id="systems">
+  <div class="read"><h2>2. The four systems</h2><p>For each system: when it <b>fits</b> (yes or no rules), how we score <b>how well it would work</b> (compared with all the other outlets, from 0 to 1), and when it is the one we <b>recommend</b>. Where to start is decided the same way for all four (section 5).</p></div>
+  <div class="sysgrid">
+    <article class="sys" style="--c:var(--vd)">
+      <h3>Vegetated ditch</h3><div class="n">110 places on the draft map</div>
+      <h4>Fits when</h4><ul><li>A farm ditch runs within <b>15 m</b> of the outlet <span class="pill p-dc">our choice</span>.</li><li>Up to <b>500 ha</b> of farmland drain to it <span class="pill p-dc">our choice</span>; above that it is a main drain.</li></ul>
+      <h4>Works best with</h4><ul><li>More farmland drained, more bare soil in winter, more erosion.</li></ul>
+      <h4>Recommended when</h4><ul><li>Sediment is the main problem and there is no room for a basin.</li><li>No problem stands out: it is the lowest-cost option, because it uses a ditch that is already there.</li></ul>
+      <div class="sug"><b>What it looks like.</b> The existing ditch with gentler banks, planted and watered until the plants take, then weeded, mowed and prepared before the storms. A local example: a 1,800 ft ditch planted with native grass treats runoff from 86 acres. If the ditch already looks green in 2024 aerial photos, the step is to keep it that way.</div>
+    </article>
+    <article class="sys" style="--c:var(--sb)">
+      <h3>Sediment basin</h3><div class="n">68 places · 15 may already be basins</div>
+      <h4>Fits when</h4><ul><li>Up to <b>40 ha</b> of farmland drain to the outlet <span class="pill p-dc">our choice</span>; California guidance uses 2 to 30 ha <span class="pill p-src">source</span>.</li><li>There is room for about <b>0.1 ha</b> <span class="pill p-src">source</span>: open land, an idle field, a bare farm yard, or the corner of a field.</li><li>Never in a creek or river <span class="pill p-src">NRCS 350</span>.</li></ul>
+      <h4>Works best with</h4><ul><li>Bare soil in winter, erosion, farmland drained, and a road nearby for yearly clean-out.</li></ul>
+      <h4>Recommended when</h4><ul><li>A pond already sits at the outlet (it may be a basin to check), or sediment is the main problem.</li></ul>
+      <div class="sug"><b>What it looks like.</b> A pond of about 1,000 m² at the low corner of the field, inside the farm road, at least twice as long as wide, with a pipe outlet and an emergency spillway, cleaned once a year before the rains.</div>
+    </article>
+    <article class="sys" style="--c:var(--wb)">
+      <h3>Woodchip bioreactor</h3><div class="n">45 places</div>
+      <h4>Fits when</h4><ul><li>Up to <b>150 ha</b> drain to the outlet <span class="pill p-dc">our choice</span>; a typical bioreactor serves 16 to 32 ha <span class="pill p-src">source</span>.</li><li>A road within <b>100 m</b>, so a truck can bring woodchips <span class="pill p-dc">our choice</span>.</li><li>Room for about <b>0.02 ha</b> <span class="pill p-src">source</span>.</li></ul>
+      <h4>Works best with</h4><ul><li>More farmland drained, more tile drainage nearby, a road close by.</li></ul>
+      <h4>Recommended when</h4><ul><li>Nitrate is the main problem and there is no room for a wetland off cropland.</li></ul>
+      <div class="sug"><b>What it looks like.</b> A lined trench about 30 to 35 m long, filled with woodchips, next to the drain and outside the main flow, with a control gate and a storm bypass. In Monterey County trials, bioreactors lowered nitrate but not always below 10 mg/L when it came in very high.</div>
+    </article>
+    <article class="sys" style="--c:var(--tw)">
+      <h3>Treatment wetland</h3><div class="n">26 places · 20 are shared sites</div>
+      <h4>Fits when</h4><ul><li>More than <b>40 ha</b> drain to the outlet and the slope is <b>5 %</b> or less <span class="pill p-dc">our choice</span>.</li><li>There is room for at least <b>0.5 %</b> of the farmland drained <span class="pill p-src">source</span>, mostly off cropland; a field corner can give at most a quarter.</li><li>On drains of <b>150 ha</b> or more, open land up to <b>500 m</b> away counts: a <b>shared site</b> that treats water from many farms <span class="pill p-dc">our choice</span>.</li></ul>
+      <h4>Works best with</h4><ul><li>More farmland drained, more room, and land that is often wet.</li></ul>
+      <h4>Recommended when</h4><ul><li>Nitrate is the main problem and there is room off cropland.</li></ul>
+      <div class="sug"><b>What it looks like.</b> 0.5 to 2 % of the area it drains: 1.4 to 5.4 ha for a typical place on the map. Fenced and separate from the crop, often with a small basin in front to catch sediment. Shared sites need a diversion from the drain. A local example treats an 800-acre drain with an 18-acre wetland.</div>
+    </article>
+  </div>
+</section>
+
+<section id="sizes">
+  <div class="read"><h2>3. How big compared with the land it treats</h2><p>Each square is the farmland that drains to a typical place for that system. Inside, the system at the size we used. The scale changes from square to square; the bar shows 100 m.</p></div>
+  <div class="scale">
+    <figure><svg viewBox="0 0 300 300" role="img" aria-label="A 0.1 hectare sediment basin inside 25 hectares of farmland"><rect x="10" y="10" width="280" height="280" fill="var(--field-soft)" stroke="var(--line)"/><rect x="252" y="252" width="35.4" height="17.7" fill="var(--sb)"/><line x1="20" y1="275" x2="76" y2="275" stroke="var(--ink)" stroke-width="2"/><text x="20" y="268" font-size="11">100 m</text><text x="20" y="34" font-size="13" font-weight="700">25 ha drained</text><text x="200" y="244" font-size="11">0.1 ha</text></svg><figcaption><b>Sediment basin</b>: about 45 × 22 m at the low corner, 0.4 % of the area.</figcaption></figure>
+    <figure><svg viewBox="0 0 300 300" role="img" aria-label="A 0.02 hectare bioreactor inside 80 hectares of farmland"><rect x="10" y="10" width="280" height="280" fill="var(--field-soft)" stroke="var(--line)"/><rect x="268" y="270" width="10.5" height="5.3" fill="var(--wb)"/><line x1="20" y1="275" x2="51.3" y2="275" stroke="var(--ink)" stroke-width="2"/><text x="20" y="268" font-size="11">100 m</text><text x="20" y="34" font-size="13" font-weight="700">80 ha drained</text><text x="200" y="262" font-size="11">0.02 ha</text></svg><figcaption><b>Bioreactor</b>: about 34 × 6 m, almost invisible at this scale.</figcaption></figure>
+    <figure><svg viewBox="0 0 300 300" role="img" aria-label="A wetland of 1.4 to 5.4 hectares inside 270 hectares of farmland"><rect x="10" y="10" width="280" height="280" fill="var(--field-soft)" stroke="var(--line)"/><rect x="219" y="219" width="64" height="64" fill="var(--twl)" stroke="var(--tw)"/><rect x="251" y="251" width="32" height="32" fill="var(--tw)"/><line x1="20" y1="275" x2="37" y2="275" stroke="var(--ink)" stroke-width="2"/><text x="20" y="268" font-size="11">100 m</text><text x="20" y="34" font-size="13" font-weight="700">270 ha drained</text><text x="150" y="212" font-size="11">2 % = 5.4 ha</text><text x="196" y="246" font-size="11">0.5 %</text></svg><figcaption><b>Treatment wetland</b>: 0.5 % (dark, smallest) to 2 % (light) of the area drained.</figcaption></figure>
+    <figure><svg viewBox="0 0 300 300" role="img" aria-label="A vegetated ditch along the edge of 80 hectares of farmland"><rect x="10" y="10" width="280" height="280" fill="var(--field-soft)" stroke="var(--line)"/><rect x="282" y="10" width="5" height="280" fill="var(--vd)"/><line x1="20" y1="275" x2="51.3" y2="275" stroke="var(--ink)" stroke-width="2"/><text x="20" y="268" font-size="11">100 m</text><text x="20" y="34" font-size="13" font-weight="700">80 ha drained</text><text x="190" y="150" font-size="11">existing ditch</text></svg><figcaption><b>Vegetated ditch</b>: no new land; it uses the ditch that already runs past the outlet.</figcaption></figure>
+  </div>
+</section>
+
+<section id="places">
+  <div class="read">
+    <h2>4. Places on the map, and where to start</h2>
+    <p>Where ditches meet, each branch has its own outlet, a few meters apart. Outlets less than <b>60 m</b> apart are joined into one <b>place</b> <span class="pill p-dc">our choice</span>. The outlet that drains the most farmland, the one farthest downstream, represents the place. Other systems that fit there are shown as alternatives, and two systems in a row can work as a <b>treatment train</b>, for example a small basin in front of a wetland.</p>
+    <p>Places are then grouped by how much <b>new land</b> they ask for:</p>
+  </div>
+  <div class="scroll"><table class="t" style="max-width:760px">
+    <thead><tr><th>Step</th><th>Places</th><th>New land</th></tr></thead>
+    <tbody><tr><td>1. Check or maintain a system that may already be there (a pond, a green ditch)</td><td>24</td><td>none</td></tr>
+    <tr><td>2. Plant an existing ditch</td><td>101</td><td>none</td></tr>
+    <tr><td>3. A small basin or bioreactor at the field edge</td><td>98</td><td>0.02–0.1 ha each; 3.9 ha of cropland in all</td></tr>
+    <tr><td>4. A treatment wetland</td><td>26</td><td>1–5 ha typical, mostly off cropland</td></tr></tbody></table></div>
+  <div class="read" style="margin-top:16px">
+    <p><b>Where to start</b> is the same for every system: an equal mix of the risk of nitrate in groundwater (a model built from public well data), the Water Board's priority areas for its third-party program, and CalEnviroScreen 5.0, which measures pollution burden and vulnerability. We also tried two other mixes. Ninety places score high both on how well the system would work and on priority, and 80 of them stay high under all three mixes.</p>
+  </div>
+</section>
+
+<section id="checks">
+  <div class="read"><h2>5. How sure are we</h2><p>Many numbers above are our choices. We changed them one at a time to see how many of the 671 outlets would get a different system.</p></div>
+  <div class="scroll"><table class="t" style="max-width:760px">
+    <thead><tr><th>What we changed</th><th>Outlets that change</th></tr></thead>
+    <tbody><tr><td>Basin size 0.04 instead of 0.1 ha; cropland limit 0.2 or 1.0 ha; equal weights</td><td>0</td></tr>
+    <tr><td>Shared wetlands from 200 ha instead of 150 ha</td><td>3</td></tr>
+    <tr><td>Basin up to 50 ha instead of 40 ha</td><td>21</td></tr>
+    <tr><td>Stricter threshold for a "high" need (0.7)</td><td>31</td></tr>
+    <tr><td>Vegetated ditch up to 150 ha instead of 500 ha</td><td>41</td></tr>
+    <tr><td>Basin up to 30 ha</td><td>43</td></tr>
+    <tr><td>Nitrate need without the groundwater model</td><td>52</td></tr>
+    <tr><td>Bioreactor up to 40 ha instead of 150 ha</td><td>54</td></tr>
+    <tr><td>Looser threshold for a "high" need (0.5)</td><td>56</td></tr></tbody></table></div>
+  <div class="two">
+    <div class="box warn"><h3>A problem we found and are fixing</h3><ul>
+      <li>28 of the 249 places sit on the bed of the Salinas River or a creek, or on a natural wetland mapped by the U.S. Fish and Wildlife Service. No system should go there.</li>
+      <li>Our test for "in the river" used flood maps that do not cover the whole river. The fix adds natural rivers and wetlands from the National Wetlands Inventory. With it, the draft map would keep about 223 places.</li></ul></div>
+    <div class="box"><h3>Still to do</h3><ul>
+      <li>Check a random sample of 25 places per system on aerial photos and report how many look right.</li>
+      <li>Show shared wetlands with the land they would use (up to 500 m away), not only the outlet.</li>
+      <li>Decide with partners whether ties should go to the cheapest system or to the one that would work best. Today the cheapest wins, which is why vegetated ditches are the most common.</li></ul></div>
+  </div>
+</section>
+
+<section id="limits">
+  <div class="read"><h2>6. What the map cannot tell you</h2>
+  <ul>
+    <li><b>It does not see pumps, tile drains or culverts.</b> The terrain comes from a lidar flight in early 2018, and ditches change every year. Every place needs a visit.</li>
+    <li><b>It does not know who owns the land or whether they want a system.</b> Permits and food safety rules are not in the model either.</li>
+    <li><b>Scores compare places with each other.</b> They do not say how much nitrate or sediment a system would remove.</li>
+    <li><b>It is not a design.</b> Sizes are typical values from guides; an engineer or conservation district sizes the real system.</li>
+    <li><b>Privacy.</b> The places come from public data. Water Board grower reports enter only as summaries of three or more ranches, and nothing is shown for a single ranch.</li>
+  </ul></div>
+</section>
+
+<section id="sources">
+  <div class="read"><h2>Sources</h2>
+  <ul class="small" style="display:grid;gap:5px;padding-left:1.1em">
+    <li>Robins, P., &amp; Burgoa, B. (2014). Hillslope farming runoff management practices guide. RCD of Monterey County. <a href="https://www.rcdmonterey.org/images/docs/publications/hillslope-farming-runoff-management-practices-guide.pdf">rcdmonterey.org</a></li>
+    <li>RCD of Monterey County. Past projects. <a href="https://www.rcdmonterey.org/past-projects">rcdmonterey.org/past-projects</a></li>
+    <li>NRCS (2016). Conservation practice standard 350, Sediment basin. <a href="https://www.nrcs.usda.gov/sites/default/files/2022-09/Sediment-Basin_350_CPS-May-2016.pdf">nrcs.usda.gov</a></li>
+    <li>NRCS (2020). Conservation practice standard 605, Denitrifying bioreactor. <a href="https://www.nrcs.usda.gov/sites/default/files/2022-09/Denitrifying_Bioreactor_605_NHCP_CPS__2020.pdf">nrcs.usda.gov</a></li>
+    <li>Iowa State University Extension. Woodchip bioreactor basics. <a href="https://www.sare.org/wp-content/uploads/179PMR10081.pdf">sare.org</a></li>
+    <li>Hartz, T., et al. (2017). Wood chip denitrification bioreactors can reduce nitrate in tile drainage. California Agriculture, 71(1), 41–47. <a href="https://doi.org/10.3733/ca.2017a0007">doi</a></li>
+    <li>Tomer, M. D., et al. (2013). Estimating nitrate load reductions from placing constructed wetlands in a HUC-12 watershed using LiDAR data. Ecological Engineering, 56, 69–78. <a href="https://doi.org/10.1016/j.ecoleng.2012.04.040">doi</a></li>
+    <li>Iowa CREP wetland monitoring and evaluation (2019). <a href="https://publications.iowa.gov/37693/1/crep_wetland_monitoring_and_evaluation_2019_final_report_2.pdf">publications.iowa.gov</a></li>
+    <li>Moore, M. T., et al. (2011). Use of vegetated agricultural drainage ditches to decrease pesticide transport from tomato and alfalfa fields in California, USA. Environmental Toxicology and Chemistry, 30(5), 1044–1049. <a href="https://pubmed.ncbi.nlm.nih.gov/21309027/">PubMed</a></li>
+    <li>Anderson, B., et al. (2011). Pesticide and toxicity reduction using an integrated vegetated treatment system. Environmental Toxicology and Chemistry, 30(5), 1036–1043. <a href="https://doi.org/10.1002/etc.471">doi</a></li>
+    <li>Central Coast Regional Water Quality Control Board (2021). Agricultural Order 4.0 (Order R3-2021-0040). <a href="https://www.waterboards.ca.gov/centralcoast/board_decisions/adopted_orders/2021/ao4_order.pdf">waterboards.ca.gov</a></li>
+    <li>OEHHA (2026). CalEnviroScreen 5.0. <a href="https://oehha.ca.gov/calenviroscreen">oehha.ca.gov</a></li>
+    <li>Data: USGS 3DEP lidar (flown 2018); NAIP 2024; Sentinel-1 and Sentinel-2 (2021–2024); ESA WorldCover 2021; DWR crop maps 2023 and 2024; National Wetlands Inventory; National Hydrography Dataset; FEMA flood maps; USDA SSURGO soils; PRISM rainfall 2015–2024; Monterey County ditch survey (2025).</li>
+  </ul></div>
+</section>
+</main>
+<footer class="wrap">Prepared by Andrea Lomelín Contreras (UC Santa Cruz) for the California Marine Sanctuary Foundation. Draft for review, December 2026. <a href="../">Back to the VTS Hub</a></footer>
+
+<script>
+(function(){
+// One card per step; each layer opens a detail panel (what, data and year, how, numbers, used in, why).
+var S="source",D="our choice",V="not yet checked";
+var STEPS=[
+ {n:"1",t:"Find where water leaves the fields",job:"Lidar terrain shows where runoff gathers; each gathering point is an outlet.",items:[
+  {id:"area",n:"Study area",what:"Three watersheds of the lower Salinas River (HUC-12), 422.6 km², and the farmed part of them plus 300 m.",data:"USGS Watershed Boundary Dataset; DWR crop map 2023.",steps:["Join the three watersheds.","Take all crop fields, close the small gaps between them (roads, ditches) and add 300 m: systems are built next to fields."],params:[["Edge around fields","300 m",D,"Covers slough banks, canals and riparian strips."]],used:"Everything else is clipped to this area.",why:"Look only where farm runoff is."},
+  {id:"terrain",n:"Terrain for water flow",what:"Lidar elevation at 3 m with the mapped ditches cut 2 m deep.",data:"USGS 3DEP lidar, 1 m, flown in early 2018; mapped streams and ditches (NHD, NWI, USGS Salinas model).",steps:["Each 3 m cell keeps the lowest of its nine 1 m cells, so narrow ditch bottoms are not lost.","Mapped ditches are lowered 2 m so water follows them under roads (lidar cannot see culverts).","Small pits are filled so every cell drains."],params:[["Cell size","3 m",D,""],["Ditch cut","2 m",D,""]],used:"Flow direction and drainage area.",why:"Make the modeled water follow the real ditches."},
+  {id:"outlets",n:"Outlets and the land that drains to them",what:"A point where each stretch of drain ends, with the farmland that drains to it.",data:"The terrain above and the DWR 2023 crop map.",steps:["Each cell drains to its lowest neighbor; drained area is added up downstream.","Where at least 20 ha drain, the flow line is cut at every junction.","The outlet of each stretch is its cell with the most drainage."],params:[["Stretch threshold","20 ha",D,"Sets how many outlets there are."]],used:"671 outlets with at least 1 ha of farmland.",why:"A system goes where the water already arrives (Tomer et al., 2013)."},
+  {id:"moved",n:"Outlets in the wrong spot",what:"Outlets inside the river channel or in the middle of a field are moved to the nearest edge.",data:"FEMA regulatory floodway; DWR fields.",steps:["Outlets in the floodway move to the channel edge plus 5 m.","Outlets more than 10 m inside a field move to the field edge.","Both moves are capped at 150 m; outlets deeper in the river, or within 30 m of a highway (a culvert), get no system."],params:[["Largest move","150 m",D,""]],used:"36 places were moved.",why:"A basin is never built in a creek (NRCS 350). Being fixed: the floodway is not mapped along the whole river."}]},
+ {n:"2",t:"Look at the land around each outlet",job:"Within 150 m: is there open land, an idle field, a bare yard, or only crops?",items:[
+  {id:"free",n:"Open land",what:"Land that is not a crop field, road, building, tree cover, water or wetland.",data:"DWR crop maps 2023 and 2024, roads (Census 2024, OpenStreetMap), buildings (OpenStreetMap), ESA WorldCover 2021, Sentinel-2 2021–2024, NWI, FEMA.",steps:["Start from the siting area and remove fields, roads, buildings plus 20 m, trees and shrubs, wetlands, the floodway and 60 m along highways.","Split what is left: bare all year (a farm yard or dirt junction) or vegetated (open land).","Drop strips narrower than about 20 m."],params:[["Building margin","20 m",D,""],["Highway margin","60 m",D,""]],used:"How much open land is within 150 m of each outlet.",why:"Room for a system without taking cropland."},
+  {id:"idle",n:"Idle fields",what:"Fields mapped as idle or not cropped in 2023 that were not planted in 2024.",data:"DWR crop maps 2023 and 2024.",steps:["Idle fields of 2023 minus what was planted in 2024."],params:[],used:"Second choice of land for small systems and wetlands.",why:"Out of production, but it may be a rotation: check on site."},
+  {id:"bare",n:"Winter bare soil",what:"How green the land is from December to February, when it rains.",data:"Sentinel-2, 2021–2024, clearest scene per month.",steps:["NDVI = (near infrared − red) / (near infrared + red).","Averaged over the winter dates and over the land draining to each outlet."],params:[["Winter months","Dec–Feb",D,"Rainy season."]],used:"Basins and ditches score higher where soil is bare in winter.",why:"Bare soil in the rain is where sediment comes from."},
+  {id:"erosion",n:"Erosion",what:"A relative estimate of soil loss from rain, soil, slope and plant cover.",data:"PRISM rainfall 2015–2024, SSURGO soils, 10 m elevation, NAIP 2024.",steps:["A = R × K × LS × C × P, the Revised Universal Soil Loss Equation, at 10 m.","Averaged over the land draining to each outlet."],params:[["R and LS formulas","Renard & Freimund 1994; Moore & Burch 1986",V,"Standard forms."],["C formula","van der Knijff et al. 2000",S,""]],used:"Basins and ditches; half of the sediment need.",why:"Where the land loses the most soil. It ranks places; it does not give tons."},
+  {id:"wet",n:"Often-wet land",what:"Land that is often under water or stays green in the dry season, outside fields.",data:"Sentinel-1 radar and Sentinel-2, 2021–2024; SSURGO soil drainage class.",steps:["Water on at least 25 % of the dates, or green on at least half of the dry-season dates.","Slope 5 % or less; pieces of at least 0.25 ha."],params:[["Thresholds","25 %, 50 %, 0.25 ha",D,""]],used:"Wetlands score higher where land is often wet.",why:"A wetland needs water."},
+  {id:"ditch",n:"Farm ditches",what:"Mapped channels up to 20 m wide outside fields and the river, plus the county ditch survey.",data:"NHD, NWI, USGS model network; Monterey County Public Works ditch survey (Jan–Mar 2025); NAIP 2024.",steps:["Keep channels up to 20 m wide outside fields and the floodway.","Add the county survey ditches.","A ditch cell counts as planted when NAIP 2024 NDVI is 0.3 or more."],params:[["Planted ditch","NDVI ≥ 0.3",D,""]],used:"Where a vegetated ditch fits, and where one may already exist.",why:"A ditch that is already green only needs to be kept that way."}]},
+ {n:"3",t:"Check which systems fit and how well",job:"Yes-or-no rules first; then a 0-to-1 score that compares outlets.",items:[
+  {id:"fit",n:"Fits or not",what:"Rules on farmland drained, land available, road access and slope for each system.",data:"Steps 1 and 2.",steps:["Basin: up to 40 ha and room for 0.1 ha.","Bioreactor: up to 150 ha, a road within 100 m and room for 0.02 ha.","Wetland: over 40 ha, slope up to 5 %, room for 0.5 % of the area drained, mostly off cropland.","Vegetated ditch: a farm ditch within 15 m and up to 500 ha."],params:[["Sizes","0.1, 0.02 ha; 0.5 %",S,"Local and national guides."]],used:"441 outlets have at least one system that fits.",why:"Only suggest what physically fits."},
+  {id:"suit",n:"How well it would work",what:"A weighted mix of the measures that matter for each system, each ranked from 0 to 1 among all outlets.",data:"Steps 1 and 2; tile drainage from Water Board reports (summaries of at least 3 ranches).",steps:["Each measure is ranked: 0.8 means better than 80 % of the outlets.","Weights per system (for example, bioreactor: farmland 0.4, tile drainage 0.3, road access 0.3)."],params:[["Weights","per system",D,"Equal weights change no recommendation."]],used:"Ranking within each system.",why:"Not every place where a system fits is a good place for it."}]},
+ {n:"4",t:"Pick one and decide where to start",job:"The system follows the main problem; priority is the same for all.",items:[
+  {id:"choice",n:"Which system",what:"Nitrate need and sediment need decide the system.",data:"Groundwater nitrate risk, nitrogen balance and tile drainage (nitrate); erosion and winter bare soil (sediment).",steps:["A pond at the outlet: check it as a basin first.","High nitrate need: a wetland if it fits off cropland, otherwise a bioreactor.","High sediment need: a basin, otherwise a vegetated ditch.","No high need: the lowest-cost system that fits."],params:[["High need","0.6 or more (0 to 1 scale)",D,"Tested at 0.5 and 0.7."]],used:"One recommendation per outlet, with the reason written out.",why:"Each system treats something different: bioreactors and wetlands remove nitrate; basins and ditches catch sediment."},
+  {id:"prio",n:"Where to start",what:"Groundwater nitrate risk, Water Board priority areas and CalEnviroScreen 5.0, equal weights.",data:"Public well data model (2022–2025 samples), Water Board third-party program priority areas, OEHHA CalEnviroScreen 5.0.",steps:["Each is ranked from 0 to 1 and the three are averaged.","Two other mixes favor regulation or community burden.","A place counts as robust if it stays high under all three."],params:[["Mixes","3",D,""]],used:"90 places high on both; 80 robust.",why:"Start where the water problem, the rules and the communities most affected overlap."}]}
+];
+var list=document.getElementById("steplist"),drawer=document.getElementById("drawer"),all={};
+function el(t,c,h){var e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e}
+STEPS.forEach(function(s){
+  var card=el("div","step");card.appendChild(el("div","n",s.n));card.appendChild(el("h3",null,s.t));card.appendChild(el("p",null,s.job));
+  s.items.forEach(function(o){o.st=s.t;all[o.id]=o;var b=el("button","chip",o.n);b.type="button";b.id="chip-"+o.id;b.setAttribute("aria-pressed","false");b.addEventListener("click",function(){show(o.id,true)});card.appendChild(b)});
+  list.appendChild(card);
+});
+var pill={"source":"p-src","our choice":"p-dc","not yet checked":"p-nv"};
+function show(id,scroll){
+  var o=all[id];document.querySelectorAll(".chip").forEach(function(c){c.setAttribute("aria-pressed",c.id==="chip-"+id?"true":"false")});
+  var h="<h3>"+o.n+"</h3><p class='small'>"+o.st+"</p><p>"+o.what+"</p><div class='dgrid'><div><h4>How it is done</h4><ol>"+o.steps.map(function(x){return"<li>"+x+"</li>"}).join("")+"</ol><h4>Data and year</h4><p style='font-size:.94rem'>"+o.data+"</p></div><div>";
+  if(o.params.length)h+="<h4>Numbers</h4><table><tbody>"+o.params.map(function(p){return"<tr><td>"+p[0]+"</td><td><b>"+p[1]+"</b></td><td><span class='pill "+pill[p[2]]+"'>"+p[2]+"</span>"+(p[3]?"<div class='small'>"+p[3]+"</div>":"")+"</td></tr>"}).join("")+"</tbody></table>";
+  h+="<h4>Used for</h4><p style='font-size:.94rem'>"+o.used+"</p>";if(o.why)h+="<div class='why'><b>Why:</b> "+o.why+"</div>";
+  drawer.innerHTML=h+"</div></div>";if(scroll){try{drawer.scrollIntoView({behavior:"smooth",block:"nearest"})}catch(e){}}
+}
+show("outlets",false);
+})();
+</script>
+</body>
+</html>

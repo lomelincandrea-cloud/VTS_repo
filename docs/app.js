@@ -149,10 +149,31 @@ function drawLinks(){const box=$("#smap"),svg=box&&box.querySelector(".s-lines")
 if(window.ResizeObserver){const ro=new ResizeObserver(()=>drawLinks());setTimeout(()=>{const m=$("#smap");if(m)ro.observe(m)},0);}
 /* Next buttons on the Start path */
 $$("[data-next]").forEach(b=>b.onclick=()=>{const t=$(`.s-path button[data-t="${b.dataset.next}"]`);t.click();t.focus({preventScroll:true});const p=$(".s-path");const y=p.getBoundingClientRect().top;if(y<0)p.scrollIntoView({block:"start"});setTimeout(drawLinks,0)});
-const LAYERS=["Surface water limits (TMDL areas)","Groundwater nitrate risk (draft model)","Systems already in place","Distance to drainage infrastructure","Conservation land and easements"];
-let layerOn=new Set();
-function whereMap(){drawMap($("#whereMap"),{plain:true,shade:w=>layerOn.size?((parseInt(w.id.slice(-3))*7+layerOn.size*13)%10)/14+.15:0})}
-function layers(){const b=$("#layers");b.innerHTML="";LAYERS.forEach((l,i)=>{const lab=el("label",{class:"check"},`<input type="checkbox">${esc(l)}`);lab.firstChild.onchange=e=>{e.target.checked?layerOn.add(i):layerOn.delete(i);whereMap()};b.append(lab)})}
+/* Start, step 2: regional opportunity map. 1 km2 hexagons with the number of draft places from the siting analysis (docs/where_map.js).
+   Areas only: no outlet or ranch is shown. Colour = the most common system in the hexagon; darker = more places. */
+let whereOn=new Set(ORDER),whereHH=false;var wmap=null,wlay=null;
+function whereCount(p){return whereHH?p.hh:ORDER.filter(k=>whereOn.has(k)).reduce((a,k)=>a+p[k],0)}
+function whereMap(){const box=$("#whereMap"),W=window.VTS_WHERE;
+  if(!window.L||!W){box.innerHTML=`<p class="muted" style="padding:1rem">The map could not load. Check your internet connection and reload.</p>`;return}
+  if(!wmap&&!box.clientWidth)return;/* the tab is hidden: draw when it opens */
+  if(!wmap){wmap=L.map(box,{scrollWheelZoom:false,zoomControl:false});L.control.zoom({position:"bottomright"}).addTo(wmap);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:16,attribution:"© OpenStreetMap contributors"}).addTo(wmap);
+    wlay=L.layerGroup().addTo(wmap);wmap.fitBounds(L.geoJSON(W.hex).getBounds(),{padding:[20,20]});
+    if(window.ResizeObserver)new ResizeObserver(()=>{if(box.clientWidth)wmap.invalidateSize()}).observe(box);}
+  wlay.clearLayers();
+  L.geoJSON(W.hex,{filter:f=>whereCount(f.properties)>0,
+    style:f=>{const p=f.properties,n=whereCount(p),k=whereHH?p.main:ORDER.filter(x=>whereOn.has(x)).sort((a,b)=>p[b]-p[a])[0];
+      return {color:"#fff",weight:1,fillColor:SCOL[k]||"#888",fillOpacity:Math.min(.35+.15*n,.9)}},
+    onEachFeature:(f,l)=>{const p=f.properties;
+      l.bindPopup(`<strong>${p.n} draft place${p.n===1?"":"s"} in this square kilometre</strong><br>${ORDER.filter(k=>p[k]).map(k=>`${p[k]} ${esc(SYS[k].n.toLowerCase())}${p[k]===1?"":SYS[k].n.endsWith("ch")?"es":"s"}`).join("<br>")}<br><small>${p.noland} need no new land · ${p.hh} high priority</small><br><a href="methods/">How this was made</a>`)}}).addTo(wlay);}
+function layers(){const b=$("#layers");b.innerHTML="";
+  ORDER.forEach(k=>{const lab=el("label",{class:"check"},`<input type="checkbox" checked><span class="sdot" style="background:${SCOL[k]}"></span>${esc(SYS[k].n)}`);
+    lab.firstChild.onchange=e=>{e.target.checked?whereOn.add(k):whereOn.delete(k);whereMap()};b.append(lab)});
+  const hh=el("label",{class:"check"},`<input type="checkbox">Only places that would work well in high-priority areas`);
+  hh.firstChild.onchange=e=>{whereHH=e.target.checked;whereMap()};b.append(hh);
+  const M=(window.VTS_WHERE||{}).meta;if(M&&$("#whereNote"))$("#whereNote").innerHTML=`Draft results, built ${esc(M.built)}: ${M.places} places in ${M.hexagons} squares of 1 km². ${M.left_out} places that fell on a river or natural wetland are left out while the analysis is fixed. Each place needs a site visit. <a href="methods/">How this map was made</a>.`;}
+/* draw the map when its tab opens (Leaflet needs a visible box) */
+$$('.s-path button[data-t="where"]').forEach(b=>b.addEventListener("click",()=>setTimeout(whereMap,0)));
 $("#siteForm").addEventListener("submit",e=>{e.preventDefault();$("#siteDone").innerHTML=`<div class="done"><strong>Request received.</strong> In the real site this would go to the technical team. Nothing was sent from this prototype.</div>`;e.target.reset()});
 
 /* request */

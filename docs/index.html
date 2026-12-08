@@ -118,10 +118,10 @@
     <div class="tabpanel" data-p="where"><div class="grid2">
       <div class="stack">
         <h3>Regional opportunity map</h3>
-        <p class="muted">Broad areas where a system would help most. It shows areas, never individual ranches or problem spots.</p>
-        <div class="map panel" id="whereMap"></div>
-        <fieldset><legend>Layers</legend><div id="layers"></div></fieldset>
-        <p class="note">Placeholder. The layers from the prioritization analysis will be loaded here. The shading you see is not real data.</p>
+        <p class="muted">Squares of 1 km² where the siting analysis found a place for a system. It shows areas, never individual ranches or problem spots. Tap a square to see what fits there.</p>
+        <div class="lmap panel" id="whereMap" aria-label="Map of areas with draft places for treatment systems"></div>
+        <fieldset><legend>Show</legend><div id="layers"></div></fieldset>
+        <p class="note" id="whereNote">Draft results from the siting analysis.</p>
       </div>
       <div class="stack">
         <h3>Find the best spot on my land</h3>
@@ -247,6 +247,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="geo.js"></script>
 <script src="sites.js"></script>
+<script src="where_map.js"></script>
 <script src="learn_data.js"></script>
 <script src="learn.js"></script>
 <script src="store.js"></script>
