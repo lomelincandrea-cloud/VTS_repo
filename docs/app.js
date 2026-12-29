@@ -164,7 +164,7 @@ const WLAY=[
   ["priority","Water Board priority areas (third-party program)",false,"fill:linear-gradient(90deg,#F3C98B,#E58A3A,#B4361F)",f=>({color:"#fff",weight:.6,fillColor:tpCol[f.properties.level],fillOpacity:.5}),"low → high"],
   ["ces","CalEnviroScreen 5.0",false,"fill:linear-gradient(90deg,#FEEBE2,#F768A1,#7A0177)",f=>({color:"#fff",weight:.6,fillColor:cesCol(f.properties.pct),fillOpacity:.5}),"lower → higher burden"]];
 let ctxOn=new Set(WLAY.filter(l=>l[2]).map(l=>l[0])),ctxAsked=false;
-function ctxLoad(){if(ctxAsked)return;ctxAsked=true;const s=el("script",{src:"where_layers.js"});s.onload=ctxDraw;
+function ctxLoad(){if(ctxAsked)return;ctxAsked=true;const s=el("script",{src:"where_layers.js?v=20261229"});s.onload=ctxDraw;
   s.onerror=()=>{ctxAsked=false;$("#whereLayers").insertAdjacentHTML("afterbegin",`<p class="small">The layers could not load. Check your internet connection and reload.</p>`)};document.body.append(s)}
 function ctxDraw(){const D=window.VTS_LAYERS;if(!wmap||!D)return;
   WLAY.forEach(([k,,,,style],i)=>{if(!ctxOn.has(k)){if(wctx[k])wctx[k].remove();return}
