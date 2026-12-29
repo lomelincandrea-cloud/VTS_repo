@@ -115,26 +115,27 @@
       <div class="panel s-detail" id="sdetail" aria-live="polite"></div>
       <div class="row"><button class="btn" type="button" data-next="where">Next: Where should it go?</button></div>
     </div></div>
-    <div class="tabpanel" data-p="where"><div class="grid2">
+    <div class="tabpanel" data-p="where"><div class="stack lg">
       <div class="stack">
-        <h3>Regional opportunity map</h3>
-        <p class="muted">Broad areas where a system would help most. It shows areas, never individual ranches or problem spots.</p>
-        <div class="map panel" id="whereMap"></div>
-        <fieldset><legend>Layers</legend><div id="layers"></div></fieldset>
-        <p class="note">Placeholder. The layers from the prioritization analysis will be loaded here. The shading you see is not real data.</p>
-      </div>
-      <div class="stack">
-        <h3>Find the best spot on my land</h3>
-        <p class="muted">Answer a few questions and someone from the technical team will get back to you with a suggestion.</p>
-        <form id="siteForm" class="panel">
-          <div class="f"><label for="sf1">Watershed or nearest town</label><input id="sf1" required placeholder="For example: Chualar"></div>
-          <div class="f"><label for="sf2">What leaves your field that you want to treat?</label><select id="sf2"><option>Sediment</option><option>Nitrate</option><option>Pesticides</option><option>Not sure</option></select></div>
-          <div class="f"><label for="sf3">Where does your runoff go now?</label><select id="sf3"><option>A ditch on the ranch</option><option>A sediment basin</option><option>A tailwater pond</option><option>Off the ranch, I’m not sure where</option></select></div>
-          <div class="f"><label for="sf4">Do you own or lease the land?</label><select id="sf4"><option>Own</option><option>Lease</option><option>Manage for the owner</option></select></div>
-          <div class="f"><label for="sf5">Phone or email</label><input id="sf5" required></div>
-          <button class="btn" type="submit">Ask for a site suggestion</button>
-        </form>
-        <div id="siteDone"></div>
+        <h2>Where could a treatment system go?</h2>
+        <p>Each point is a suggestion: a place where farm runoff leaves a group of fields and at least one treatment system could fit. It is based on how the water flows, how much farmland drains there, the land available nearby, and whether nitrate or sediment is the main thing to treat.</p>
+        <p>A point does not mean that there is a problem on a farm or that a system is planned there. Some places may already have one. If a place is of interest, a site visit would be needed to confirm that a system fits.</p>
+        <fieldset class="w-filter"><legend>Treatment systems</legend><div id="whereFilter"></div></fieldset>
+        <div class="w-map">
+          <div class="lmap panel" id="whereMap" role="region" aria-label="Map of suggested places for treatment systems. The same places are in the table below."></div>
+          <div class="w-side">
+            <fieldset class="w-filter"><legend>Background</legend><div id="whereBase"></div></fieldset>
+            <fieldset class="w-filter"><legend>Layers</legend><div id="whereLayers"></div></fieldset>
+          </div>
+        </div>
+        <p class="small w-credit">Map and analysis by <strong>Andrea A. Lomelín Contreras</strong>, Coastal Science and Policy, UC Santa Cruz, with the California Marine Sanctuary Foundation. December 2026.</p>
+        <p class="small w-key"><span><i class="w-dot"></i>Filled point: suggested</span><span><i class="w-dot o"></i>Hollow point: option only, a ditch that could be planted or kept green where our data show no high need</span><span><i class="w-ring"></i>Circle: the 150 m around the point where we looked for room. It is a search area, not the size of the system</span><span><i class="w-ring o"></i>Circle without fill: the bioreactors would go upstream</span></p>
+        <p class="small muted">Water flow and sub-basins are modeled from 2018 lidar, so pumps, tile drains and recent ditch changes are not in them. The circles look larger than 150 m when you see the whole valley.</p>
+        <p class="small muted" id="whereCount" aria-live="polite"></p>
+        <details class="w-table" id="whereTable"><summary>See the places as a table</summary><div class="scroll" tabindex="0" role="region" aria-label="Table of places"><table><thead><tr><th scope="col">Place</th><th scope="col">System</th><th scope="col">Status</th><th scope="col">Also fits</th><th scope="col">Note</th></tr></thead><tbody id="whereRows"></tbody></table></div></details>
+        <p class="small muted">Data: satellite and aerial images, 2018 lidar, public maps, water monitoring data, and grower reports used only in groups of three ranches or more.</p>
+        <p class="note" id="whereNote"></p>
+        <div class="panel stack w-story"><h3>Want to know more about this analysis?</h3><p>The story map explains how we chose the places, how sure we are, and what the map cannot see.</p><p id="whereStory"></p></div>
       </div>
     </div>
     <div class="row" style="margin-top:1.25rem"><button class="btn" type="button" data-next="food">Next: What about food safety?</button></div></div>
@@ -247,6 +248,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="geo.js"></script>
 <script src="sites.js"></script>
+<script src="opportunity.js"></script>
 <script src="learn_data.js"></script>
 <script src="learn.js"></script>
 <script src="store.js"></script>

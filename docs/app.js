@@ -73,14 +73,6 @@ function fadeIn(){if(!("IntersectionObserver" in window)||calm())return;document
   const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target)}}),{threshold:.08});
   $$(".h-sec").forEach(x=>io.observe(x));}
 
-function drawMap(box,opts={}){const f=opts.filter||"ALL";let h=`<svg viewBox="0 0 340 520" role="img" aria-label="Map of Central Coast watersheds">`;
-  HUC.forEach(w=>{const n=f==="ALL"?Object.values(w.s).reduce((a,b)=>a+b,0):(w.s[f]||0);
-    const cls=opts.plain?"":(n?"has"+(opts.sel===w.id?" sel":""):"");
-    const st=opts.shade&&opts.shade(w)?` style="fill:var(--silt);opacity:${opts.shade(w)}"`:"";
-    h+=`<path d="${w.d}" class="${cls}" data-id="${w.id}"${st}><title>${esc(w.n)}${n?": "+n+" systems":""}</title></path>`;
-    if(n&&!opts.plain)h+=`<text x="${w.c[0]}" y="${w.c[1]}" text-anchor="middle">${n}</text>`;});
-  box.innerHTML=h+"</svg>";
-  if(opts.onpick)box.querySelectorAll("path.has").forEach(p=>p.onclick=()=>opts.onpick(p.dataset.id));}
 /* home: Leaflet map of the 18 CCWG sites (public view: location and system only, no status) */
 const SCOL={SB:"#2B7BBF",TW:"#3C9D5B",VD:"#C99700",WB:"#DD6B2A"};
 let mapF="ALL",mapSel=null;var lmap=null,lmapLay=null,lmapMk={};const mapLy={ws:true,riv:true};
@@ -149,11 +141,68 @@ function drawLinks(){const box=$("#smap"),svg=box&&box.querySelector(".s-lines")
 if(window.ResizeObserver){const ro=new ResizeObserver(()=>drawLinks());setTimeout(()=>{const m=$("#smap");if(m)ro.observe(m)},0);}
 /* Next buttons on the Start path */
 $$("[data-next]").forEach(b=>b.onclick=()=>{const t=$(`.s-path button[data-t="${b.dataset.next}"]`);t.click();t.focus({preventScroll:true});const p=$(".s-path");const y=p.getBoundingClientRect().top;if(y<0)p.scrollIntoView({block:"start"});setTimeout(drawLinks,0)});
-const LAYERS=["Surface water limits (TMDL areas)","Groundwater nitrate risk (draft model)","Systems already in place","Distance to drainage infrastructure","Conservation land and easements"];
-let layerOn=new Set();
-function whereMap(){drawMap($("#whereMap"),{plain:true,shade:w=>layerOn.size?((parseInt(w.id.slice(-3))*7+layerOn.size*13)%10)/14+.15:0})}
-function layers(){const b=$("#layers");b.innerHTML="";LAYERS.forEach((l,i)=>{const lab=el("label",{class:"check"},`<input type="checkbox">${esc(l)}`);lab.firstChild.onchange=e=>{e.target.checked?layerOn.add(i):layerOn.delete(i);whereMap()};b.append(lab)})}
-$("#siteForm").addEventListener("submit",e=>{e.preventDefault();$("#siteDone").innerHTML=`<div class="done"><strong>Request received.</strong> In the real site this would go to the technical team. Nothing was sent from this prototype.</div>`;e.target.reset()});
+/* Start, step 2: suggested places from the siting analysis (docs/opportunity.js, exact points).
+   Separate from the Home map of existing systems. Every point carries only: place_no, system, status, also_fits, place_note, run_version. */
+const OPP=((window.VTS_OPP||{}).features||[]).map(f=>({...f.properties,k:ORDER.find(k=>SYS[k].n===f.properties.system),ll:[f.geometry.coordinates[1],f.geometry.coordinates[0]]}));
+const STORY_URL="";/* paste the public ArcGIS StoryMaps link here: the button appears by itself */
+const CONTACT="aalomeli@ucsc.edu";/* public contact for questions about a point */
+let whereOn=new Set(ORDER),whereBg="sat";var wmap=null,wlay=null,wbase={},wctx={},wmk={},wring={};
+const whereShown=()=>OPP.filter(p=>whereOn.has(p.k));
+const optOnly=p=>p.status==="Option only",upstream=p=>/upstream/.test(p.place_note);
+/* the ring is the real 150 m search circle (SEARCH_M in notebook 05); far out it keeps a minimum size so it can be seen */
+const wRad=()=>wmap.getZoom()>=14?7:wmap.getZoom()>=12?5.5:4.5;
+const wRing=()=>Math.max(9,150/(156543.03*Math.cos(36.64*Math.PI/180)/2**wmap.getZoom()));
+/* layers under the points: key, label, on at the start, swatch, style. The file loads the first time the tab opens. */
+const cesCol=v=>v>=90?"#7A0177":v>=75?"#C51B8A":v>=50?"#F768A1":v>=25?"#FBB4B9":"#FEEBE2",tpCol={High:"#B4361F",Medium:"#E58A3A",Low:"#F3C98B"};
+const WLAY=[
+  ["flow","Water flow (thicker = more branches upstream)",true,"line:#4FD8FF",f=>({color:"#4FD8FF",weight:[0,.8,1.8,3.4][f.properties.w],opacity:[0,.65,.85,1][f.properties.w]})],
+  ["watershed","Study area",true,"line:#FFFFFF",()=>({color:"#fff",weight:2.5,dashArray:"7 5",fill:false})],
+  ["basins","Sub-basins (land that drains to each outlet)",false,"line:#FFE08A",()=>({color:"#FFE08A",weight:1.2,opacity:.9})],
+  ["rivers","Named rivers and creeks (NHD)",false,"line:#1F6FD6",()=>({color:"#1F6FD6",weight:3})],
+  ["channel","River channel and natural wetlands: no systems here (FEMA, NWI)",false,"fill:#35C9A5",()=>({color:"#35C9A5",weight:.6,fillColor:"#35C9A5",fillOpacity:.45})],
+  ["farmland","Farmland (DWR 2023)",false,"fill:#F2D98B",()=>({weight:0,fillColor:"#F2D98B",fillOpacity:.4})],
+  ["priority","Water Board priority areas (third-party program)",false,"fill:linear-gradient(90deg,#F3C98B,#E58A3A,#B4361F)",f=>({color:"#fff",weight:.6,fillColor:tpCol[f.properties.level],fillOpacity:.5}),"low → high"],
+  ["ces","CalEnviroScreen 5.0",false,"fill:linear-gradient(90deg,#FEEBE2,#F768A1,#7A0177)",f=>({color:"#fff",weight:.6,fillColor:cesCol(f.properties.pct),fillOpacity:.5}),"lower → higher burden"]];
+let ctxOn=new Set(WLAY.filter(l=>l[2]).map(l=>l[0])),ctxAsked=false;
+function ctxLoad(){if(ctxAsked)return;ctxAsked=true;const s=el("script",{src:"where_layers.js"});s.onload=ctxDraw;
+  s.onerror=()=>{ctxAsked=false;$("#whereLayers").insertAdjacentHTML("afterbegin",`<p class="small">The layers could not load. Check your internet connection and reload.</p>`)};document.body.append(s)}
+function ctxDraw(){const D=window.VTS_LAYERS;if(!wmap||!D)return;
+  WLAY.forEach(([k,,,,style],i)=>{if(!ctxOn.has(k)){if(wctx[k])wctx[k].remove();return}
+    if(!wctx[k]){const line=/^(flow|watershed|basins|rivers)$/.test(k),pane=line?"wline":"wfill";wctx[k]=L.geoJSON(D[k],{style,interactive:false,pane,renderer:wmap[pane]})}
+    wctx[k].addTo(wmap)});}
+function wherePopup(p){return `<strong>${esc(p.system)}</strong> (${p.k})<br>${esc(p.status)} · Place ${p.place_no}<br>${p.also_fits&&p.also_fits!=="None"?`Other systems that could fit: ${esc(p.also_fits.toLowerCase())}.<br>`:""}${esc(p.place_note)}<br>If this place is of interest, a site visit is needed to confirm it.`}
+function whereBack(){Object.entries(wbase).forEach(([k,l])=>k===whereBg?l.addTo(wmap):l.remove())}
+function whereMap(){const box=$("#whereMap");
+  if(!window.L||!OPP.length){box.innerHTML=`<p class="muted" style="padding:1rem">The map could not load. Check your internet connection and reload. The table below has the same places.</p>`;return}
+  if(!wmap&&!box.clientWidth)return;/* the tab is hidden: the map is created when it opens, so Leaflet measures the right size */
+  if(!wmap){wmap=L.map(box,{scrollWheelZoom:true,zoomControl:false,maxZoom:18});L.control.zoom({position:"bottomright"}).addTo(wmap);L.control.scale({position:"bottomleft"}).addTo(wmap);
+    /* satellite and aerial images: USGS The National Map (public domain, no key) */
+    wbase={sat:L.tileLayer("https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}",{maxZoom:18,maxNativeZoom:16,attribution:"Imagery: USGS"}),
+      map:L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:18,attribution:"© OpenStreetMap contributors"})};whereBack();
+    [["wfill",350],["wline",360]].forEach(([n,z])=>{const p=wmap.createPane(n);p.style.zIndex=z;p.style.pointerEvents="none";wmap[n]=L.canvas({pane:n,padding:.3})});
+    wmap.fitBounds(OPP.map(p=>p.ll),{padding:[24,24]});wlay=L.layerGroup().addTo(wmap);
+    wmap.on("zoomend",()=>{Object.values(wmk).forEach(m=>m.setRadius(wRad()));Object.values(wring).forEach(m=>m.setRadius(wRing()))});
+    if(window.ResizeObserver)new ResizeObserver(()=>{if(box.clientWidth)wmap.invalidateSize()}).observe(box);
+    ctxLoad();}
+  wlay.clearLayers();wmk={};wring={};const show=whereShown(),r=wRing(),pop={maxWidth:Math.min(300,box.clientWidth-80)};
+  /* all the circles first, then the points, so no circle covers a point */
+  show.forEach(p=>{wring[p.place_no]=L.circleMarker(p.ll,{radius:r,color:SCOL[p.k],weight:2,opacity:.95,fillColor:SCOL[p.k],fillOpacity:upstream(p)?0:.32}).bindPopup(wherePopup(p),pop).addTo(wlay)});
+  show.forEach(p=>{wmk[p.place_no]=L.circleMarker(p.ll,optOnly(p)?{radius:wRad(),color:SCOL[p.k],weight:3,fillColor:"#fff",fillOpacity:1}:{radius:wRad(),color:"#fff",weight:1.5,fillColor:SCOL[p.k],fillOpacity:1}).bindPopup(wherePopup(p),pop).addTo(wlay)});}
+/* the table repeats the map for keyboard and screen reader users; the place number opens the point on the map */
+function whereList(){const f=whereShown(),o=f.filter(optOnly).length;
+  $("#whereCount").textContent=`Showing ${f.length} of ${OPP.length} places: ${f.length-o} suggested, ${o} option only.`;
+  $("#whereRows").innerHTML=f.map(p=>`<tr><td><button type="button" class="w-go" data-n="${p.place_no}" aria-label="Show place ${p.place_no} on the map">${p.place_no}</button></td><td><span class="sdot" style="background:${SCOL[p.k]}"></span>${esc(p.system)}</td><td>${esc(p.status)}</td><td>${esc(p.also_fits)}</td><td>${esc(p.place_note)}</td></tr>`).join("");}
+function whereFilter(){const b=$("#whereFilter");b.innerHTML="";
+  ORDER.forEach(k=>{const n=OPP.filter(p=>p.k===k).length,lab=el("label",{class:"check"},`<input type="checkbox" checked><span class="sdot" style="background:${SCOL[k]}"></span><span>${esc(SYS[k].n)} (${k}) <span class="muted">${n}</span></span>`);
+    lab.firstChild.onchange=e=>{e.target.checked?whereOn.add(k):whereOn.delete(k);whereMap();whereList()};b.append(lab)});
+  $("#whereLayers").innerHTML="";WLAY.forEach(([k,t,on,sw,,note])=>{const [kind,c]=[sw.slice(0,4),sw.slice(5)],lab=el("label",{class:"check"},`<input type="checkbox" ${on?"checked":""}><i class="w-sw ${kind}" style="background:${c}"></i><span>${esc(t)}${note?` <span class="muted">${note}</span>`:""}</span>`);
+    lab.firstChild.onchange=e=>{e.target.checked?ctxOn.add(k):ctxOn.delete(k);ctxDraw()};$("#whereLayers").append(lab)});
+  $("#whereBase").innerHTML="";[["sat","Satellite"],["map","Street map"]].forEach(([k,t])=>{const lab=el("label",{class:"check"},`<input type="radio" name="wbase" ${k===whereBg?"checked":""}>${t}`);
+    lab.firstChild.onchange=()=>{whereBg=k;if(wmap)whereBack()};$("#whereBase").append(lab)});
+  $("#whereStory").innerHTML=STORY_URL?`<a class="btn" href="${STORY_URL}" target="_blank" rel="noopener">Read the story map</a>`:`<span class="l-chip y">In progress</span> The link will be here soon.`;
+  $("#whereNote").innerHTML=`Draft for review. Model version ${OPP.length?esc(OPP[0].run_version):"not loaded"}, ${OPP.length} places.<br>To ask a question about a point, or to ask for one to be taken off the map, write to <a href="mailto:${CONTACT}">${CONTACT}</a>.`;whereList();}
+$('.s-path button[data-t="where"]').addEventListener("click",()=>setTimeout(whereMap,0));
+$("#whereRows").onclick=e=>{const b=e.target.closest(".w-go"),m=b&&wmk[b.dataset.n];if(!m)return;wmap.setView(m.getLatLng(),15,{animate:!calm()});m.openPopup();$("#whereMap").scrollIntoView({behavior:calm()?"auto":"smooth",block:"center"})};
 
 /* request */
 $("#reqForm").addEventListener("submit",e=>{e.preventDefault();const f=e.target;const sy=[...f.querySelectorAll("[name=sys]:checked")].map(x=>x.value),nd=[...f.querySelectorAll("[name=need]:checked")].map(x=>x.value);
@@ -187,6 +236,6 @@ function learn(){const f=MAT.filter(m=>(lAud==="all"||m[2].includes(lAud))&&(lSy
 
 stations();mapChips();mapLayers();homeMap();fadeIn();
 {const n=((window.VTS_GEO||{}).points||{}).features;if(n&&$("#siteCount"))$("#siteCount").textContent=n.length;}
-{const pick=()=>{$("#startchips").innerHTML=ORDER.map(k=>`<button type="button" data-k="${k}" aria-pressed="${k===stSys}">${esc(SYS[k].n)}</button>`).join("");$$("#startchips button").forEach(b=>b.onclick=()=>{stSys=b.dataset.k;pick();startGrid()})};pick();}startGrid();layers();whereMap();
+{const pick=()=>{$("#startchips").innerHTML=ORDER.map(k=>`<button type="button" data-k="${k}" aria-pressed="${k===stSys}">${esc(SYS[k].n)}</button>`).join("");$$("#startchips button").forEach(b=>b.onclick=()=>{stSys=b.dataset.k;pick();startGrid()})};pick();}startGrid();whereFilter();whereMap();
 chips($("#audchips"),AUD,lAud,k=>{lAud=k;learn()});chips($("#lsyschips"),[["ALL","All systems"],...ORDER.map(k=>[k,SYS[k].n])],lSys,k=>{lSys=k;learn()});learn();
 route();

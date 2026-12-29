@@ -11,6 +11,8 @@ Open materials for operating and maintaining vegetated treatment systems (VTS) i
 | `tools/manual_builder/` | Notebook that builds the manual (PDF), checklists, forms, and diagrams from one Excel file. |
 | `tools/plant_catalogue_builder/` | Notebook that builds the Plant Catalogue (VTS_D02) from one Excel file. |
 | `tools/build_site_data.py` | Script that turns the two Excel files into the data the web prototype reads. |
+| `docs/opportunity.js` | Suggested places for treatment systems (237 points, model version 2026-12-09a) for Start a project → Where should it go? Written by the notebook `07_public_export_all_places` in the ArcGIS project. Suggestions from a screening: a place of interest needs a site visit to confirm it. |
+| `docs/where_layers.js` | Layers under that map: water flow and sub-basins (modeled from 2018 lidar), study area, rivers, river channel and wetlands, farmland, Water Board priority areas, CalEnviroScreen 5.0. No grower report values. |
 | `data/geo/` | Site locations and watershed layers (GeoJSON) taken from the project's GIS file. |
 
 ## Publish the site
